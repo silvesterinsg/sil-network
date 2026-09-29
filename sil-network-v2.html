@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#070e16"/>
+<title>Sil Network V2.0</title>
+<style>
+:root{
+  --bg:#070e16;--surface:#0d1f2d;--surface2:#0f2535;--sunk:#060d14;--border:#1e3448;
+  --teal:#2a9d8f;--gold:#e9c46a;--orange:#f4a261;--red:#e76f51;--purple:#a78bfa;
+  --green:#22c55e;--amber:#f59e0b;--blue:#60a5fa;--text:#e8f4f0;--muted:#6b8fa3;
+  --c1:#a78bfa;--c2:#2a9d8f;--c3:#e9c46a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.4;min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+.wrap{max-width:760px;margin:0 auto}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,var(--surface),#0a1a28);border-bottom:1px solid var(--border);padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kicker{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:6px}
+.ver{letter-spacing:.5px;background:var(--teal);color:#04110f;font-weight:700;border-radius:4px;padding:1px 5px;font-size:9px}
+.hdr-title{font-size:21px;font-weight:700;margin-top:1px}
+.hdr-actions{display:flex;gap:6px;align-items:center}
+.pill{border:1px solid var(--border);background:var(--sunk);border-radius:999px;padding:5px 10px;font-size:11px;white-space:nowrap}
+.icon-btn{border:1px solid var(--border);background:var(--sunk);border-radius:10px;width:34px;height:34px;display:grid;place-items:center;font-size:15px}
+.hdr-stats{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hdr-stats b{color:var(--teal);font-weight:600}
+.demo-banner{background:#f59e0b22;color:var(--amber);font-size:11px;text-align:center;padding:4px;border-bottom:1px solid #f59e0b44}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--surface);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;color:var(--muted);font-size:10.5px;position:relative}
+.nav-btn.active{color:var(--teal)}
+.nav-btn svg{width:22px;height:22px}
+.nav-badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:999px;font-size:9px;font-weight:700;padding:0 5px;line-height:15px}
+
+/* LAYOUT */
+.tab{display:none;padding:12px 16px}
+.tab.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.tap{cursor:pointer}
+.tap:active{border-color:var(--teal)}
+.sec-title{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec-title:first-child{margin-top:4px}
+.sec-title .count{color:var(--teal);letter-spacing:0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tiny{font-size:11px}
+.bold{font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.grow{flex:1;min-width:0}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+.empty{color:var(--muted);font-size:12px;padding:10px 2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:560px){.grid-auto{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid-auto>.card{margin-bottom:0}}
+
+/* TAGS / CHIPS */
+.tag{display:inline-flex;align-items:center;gap:3px;border-radius:4px;padding:1px 7px;font-size:10px;font-weight:600;border:1px solid;white-space:nowrap;line-height:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#04110f;font-weight:600}
+.chip .n{opacity:.7;margin-left:3px}
+
+/* BUTTONS */
+.btn{border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;justify-content:center}
+a.btn{text-decoration:none;color:var(--text)}
+.btn-teal{background:var(--teal);border-color:var(--teal);color:#04110f}
+.btn-ghost{background:transparent}
+.btn-red{background:transparent;border-color:#e76f5166;color:var(--red)}
+.btn-sm{padding:5px 9px;font-size:11.5px;border-radius:7px}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+.btn-block{width:100%}
+
+/* SEARCH */
+.search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;outline:none}
+.search:focus{border-color:var(--teal)}
+
+/* FOLLOW-UP ITEMS */
+.fu{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--k,var(--teal));border-radius:10px;padding:10px 12px;margin-bottom:7px}
+.fu.done{opacity:.45}
+.fu.done .fu-title{text-decoration:line-through}
+.datebox{width:42px;flex:none;text-align:center;border-right:1px solid var(--border);padding-right:10px}
+.datebox .d{font-size:18px;font-weight:700;line-height:1}
+.datebox .m{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.fu-title{font-weight:600;font-size:13.5px}
+.fu-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.days{font-size:11px;font-weight:700;white-space:nowrap;text-align:right}
+.check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);background:none;display:grid;place-items:center;font-size:13px;flex:none}
+.check.on{background:var(--green);border-color:var(--green);color:#04110f}
+.summary-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.stat .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .l{font-size:10.5px;color:var(--muted);margin-top:1px}
+
+/* CLIENT LIST */
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;border:1.5px solid}
+.list-item{display:flex;gap:11px;align-items:center}
+
+/* SHEET (full-screen profile) */
+.sheet{position:fixed;inset:0;z-index:80;background:var(--bg);transform:translateX(100%);transition:transform .22s ease;overflow-y:auto;padding-bottom:40px}
+.sheet.open{transform:none}
+.sheet-hdr{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
+.back{border:none;background:none;color:var(--teal);font-size:15px;padding:4px 6px}
+.subtabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);padding:0 12px;background:var(--surface);position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:4;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{border:none;background:none;color:var(--muted);padding:10px 10px 9px;font-size:12.5px;border-bottom:2px solid transparent;white-space:nowrap}
+.subtab.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:600}
+.sheet-body{padding:12px 16px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;font-size:13px}
+.kv .k{color:var(--muted);font-size:12px}
+.kv .v{word-break:break-word}
+.hold-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.hold{background:var(--sunk);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px}
+.hold b{font-size:12.5px;margin-right:3px}
+
+/* MODAL FORM */
+.modal{position:fixed;inset:0;z-index:100;background:#000a;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.modal-card{background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column}
+@media(min-width:680px){.modal{align-items:center}.modal-card{border-radius:16px}}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px}
+.modal-body{overflow-y:auto;padding:12px 16px 16px;flex:1}
+.modal-ftr{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.modal-ftr .btn{flex:1;padding:11px}
+.f{margin-bottom:11px}
+.f label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.f label .req{color:var(--red)}
+.f input,.f select,.f textarea{width:100%;background:var(--sunk);border:1px solid var(--border);border-radius:8px;padding:9px 10px;outline:none;font-size:14px}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--teal)}
+.f textarea{min-height:70px;resize:vertical}
+.f .hint{font-size:11px;color:var(--muted);margin-top:3px}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-sec{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border)}
+.f-sec:first-child{margin-top:0;padding-top:0;border-top:none}
+.prompt{background:#2a9d8f14;border:1px solid #2a9d8f44;border-left:3px solid var(--teal);border-radius:8px;padding:9px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.5}
+.prompt.gold{background:#e9c46a12;border-color:#e9c46a44;border-left-color:var(--gold)}
+.prompt q{font-style:italic;color:var(--gold)}
+.opt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.opt-chips .chip{font-size:12px}
+.suggest{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.suggest button{border:1px dashed var(--border);background:none;color:var(--muted);border-radius:999px;padding:3px 9px;font-size:11px}
+.checkline{display:flex;gap:9px;align-items:center;font-size:13px;margin-bottom:10px}
+.checkline input{width:18px;height:18px;accent-color:var(--teal)}
+
+/* TOAST */
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-size:12.5px;z-index:200;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+/* OVERVIEW */
+.bar{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:4px}
+.tier-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tier-table th{font-size:10.5px;color:var(--muted);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--border)}
+.tier-table th:first-child,.tier-table td:first-child{text-align:left}
+.tier-table td{text-align:right;padding:8px 4px;border-bottom:1px solid #1e344866}
+.verdict{border-radius:10px;padding:12px 14px;margin-bottom:10px;border:1px solid}
+.eco-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);justify-content:center;margin-top:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.timeline-item{border-left:2px solid var(--border);padding:0 0 12px 12px;margin-left:5px;position:relative}
+.timeline-item:before{content:'';position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--k,var(--teal))}
+.gate{max-width:420px;margin:40px auto;padding:0 16px}
+</style>
+</head>
+<body>
+<div id="demoBanner" class="demo-banner" style="display:none">DEMO MODE — sample data, nothing is saved to your Sheet</div>
+<header class="hdr">
+  <div class="wrap hdr-row">
+    <div>
+      <div class="kicker">Sil Network <span class="ver">V2.0</span></div>
+      <div class="hdr-title" id="hdrTitle">Follow-ups</div>
+    </div>
+    <div class="hdr-actions">
+      <button id="syncBtn" class="pill" onclick="pull(true)">↻ Sync</button>
+      <button class="icon-btn" onclick="openSettings()" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+  <div class="wrap hdr-stats" id="hdrStats"></div>
+</header>
+
+<main class="wrap">
+  <section class="tab active" id="tab-follow"></section>
+  <section class="tab" id="tab-overview"></section>
+  <section class="tab" id="tab-clients"></section>
+  <section class="tab" id="tab-collab"></section>
+</main>
+
+<nav class="nav">
+  <button class="nav-btn active" data-tab="follow" onclick="showTab('follow')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    Follow-ups<span class="nav-badge" id="fuBadge" style="display:none"></span>
+  </button>
+  <button class="nav-btn" data-tab="overview" onclick="showTab('overview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M7.5 12h9M5 16.5h14"/></svg>
+    Overview
+  </button>
+  <button class="nav-btn" data-tab="clients" onclick="showTab('clients')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Clients
+  </button>
+  <button class="nav-btn" data-tab="collab" onclick="showTab('collab')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8"/></svg>
+    Collab
+  </button>
+</nav>
+
+<div id="sheet" class="sheet">
+  <div class="sheet-hdr"><button class="back" onclick="closeSheet()">‹ Back</button><div class="grow bold ellipsis" id="sheetTitle"></div><div id="sheetActions"></div></div>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="formModal" class="modal" onclick="if(event.target===this)closeForm()">
+  <div class="modal-card">
+    <div class="modal-hdr"><div id="formTitle"></div><button class="icon-btn" onclick="closeForm()" aria-label="Close">✕</button></div>
+    <div id="formBody" class="modal-body"></div>
+    <div id="formFtr" class="modal-ftr"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+// ════════════════════════════════════════════════════════════════════════
+//  SIL NETWORK V2.0
+//  Data lives in Google Sheet "Sil_Network_Master" via the V2 Apps Script.
+//  Every save here is written back to the Sheet (queued offline if needed).
+// ════════════════════════════════════════════════════════════════════════
+const DEFAULT_URL = ''; // optional: paste your V2 Apps Script /exec URL here
+
+// ── STORAGE ───────────────────────────────────────────────────────────────
+function load(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+const CFG = Object.assign({ url: DEFAULT_URL, key: '', c1: 200000, c2: 100000, includeFD: true, demo: false }, load('sil2_cfg', {}));
+let QUEUE = load('sil2_queue', []);
+let DONE = load('sil2_done', {});
+let DB = emptyDB();
+let lastSync = load('sil2_lastsync', null);
+
+function emptyDB(){ return { clients:[], policies:[], fds:[], appts:[], eco:[], estate:[], collabs:[], interactions:[] }; }
+
+// ── FIELD MAPS (app key ↔ Sheet header) ───────────────────────────────────
+const MAP = {
+  clients: { sheet:'Clients', f:[
+    ['id','Client ID'],['name','Full Name'],['dob','DOB'],['nric','NRIC'],['gender','Gender'],['nationality','Nationality'],
+    ['mobile','Mobile'],['email','Email'],['address','Address'],['area','Area / District'],['country','Country'],
+    ['occupation','Occupation'],['marital','Marital Status'],['notes','Notes'],['lastContact','Last Contact'],
+    ['nextAction','Next Action'],['ig','IG Handle'],['fb','FB'],['linkedin','LinkedIn'],['wa','WhatsApp']] , always:[] },
+  policies: { sheet:'Policies', f:[
+    ['polId','Policy ID'],['clientId','Client ID'],['client','Client Name'],['insurer','Insurer'],['product','Product'],
+    ['category','Category'],['status','Status'],['inception','Inception Date'],['freq','Payment Freq'],
+    ['ap','Annual Premium (SGD)'],['sa','Sum Assured (SGD)'],['maxPay','Max Payments'],['cgFlag','Capital Guaranteed?'],
+    ['cgDate','CG Date (3yr from incep)'],['currentValue','Current Value (SGD)'],['pnotes','Policy Notes']], always:['clientId','client'] },
+  fds: { sheet:'FDs', f:[
+    ['fdId','FD ID'],['clientId','Client ID'],['client','Client Name'],['bank','Bank'],['principal','Principal (SGD)'],
+    ['rate','Rate (% p.a.)'],['tenure','Tenure (months)'],['placement','Placement Date'],['maturity','Maturity Date'],
+    ['status','Status'],['notes','Notes']], always:['clientId','client'] },
+  appts: { sheet:'Appointments', f:[
+    ['apId','Appt ID'],['personId','Person ID'],['personName','Person Name'],['personType','Person Type'],['status','Status'],
+    ['mode','Mode'],['date','Date'],['day','Day'],['time','Time'],['duration','Duration (min)'],['location','Address / Link'],
+    ['apptClass','Appt Class'],['apptType','Appt Type'],['agenda','Agenda'],['outcome','Notes / Outcome'],
+    ['valueCreated','Value Created'],['collabFormat','Collab Structure / Format'],['nextQ','Next Appt Asked'],
+    ['nextDate','Next Appt Date'],['nextAgenda','Next Appt Agenda'],['nextApId','Next Appt ID'],['refAsked','Referral Asked'],
+    ['referrals','Referrals Given'],['calEventId','Calendar Event ID'],['created','Created']], always:['personId','personName','personType'] },
+  eco: { sheet:'Ecosystem', f:[
+    ['ecoId','Eco ID'],['clientId','Client ID'],['name','Name'],['relationship','Relationship'],['circle','Circle'],
+    ['role','Role / Influence'],['status','Client Status'],['linkedId','Linked Client ID'],['dob','DOB'],['notes','Notes']], always:['clientId'] },
+  estate: { sheet:'Estate', f:[
+    ['estId','Estate ID'],['clientId','Client ID'],['client','Client Name'],['item','Item'],['status','Status'],
+    ['clientSaid','What Client Mentioned'],['iDid','What I Have Done'],['updated','Last Updated'],['notes','Notes']], always:['clientId','client','item'] },
+  collabs: { sheet:'Collabs', f:[
+    ['id','ID'],['name','Name'],['company','Company'],['type','Type'],['origin','Country of Origin'],['residency','Residency'],
+    ['loc','Location'],['phone','Phone'],['email','Email'],['met','First Met'],['areas','Areas of Collaboration'],
+    ['summary','Summary'],['action','Next Action'],['lastTouch','Last Touchpoint'],['platform','Platform'],['notes','Notes']], always:[] },
+  interactions: { sheet:'Interactions', f:[
+    ['ts','Timestamp'],['date','Date'],['personId','Person ID'],['personName','Person Name'],['personType','Person Type'],
+    ['itype','Interaction Type'],['direction','Direction'],['notes','Notes'],['nextFu','Next Follow-up'],['nextAction','Next Action']], always:[] },
+};
+const idKey = t => MAP[t].f[0][0];
+const normH = h => String(h||'').replace(/\s+/g,' ').trim();
+function fromRow(t, row){
+  const r = {}; Object.keys(row).forEach(h => r[normH(h)] = row[h]);
+  const o = {}; MAP[t].f.forEach(([k,h]) => o[k] = r[h] == null ? '' : String(r[h]).trim());
+  return o;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A = s => esc(JSON.stringify(String(s ?? '')));   // safe JS string literal inside an HTML attribute
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g,'')); return isNaN(n) ? 0 : n; };
+function TODAY(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function pd(s){
+  if (!s) return null; s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  const d = new Date(s); if (isNaN(d)) return null; d.setHours(0,0,0,0); return d;
+}
+const iso = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+const daysTo = d => d ? Math.round((d - TODAY()) / 864e5) : null;
+function addMonths(d, n){ const r = new Date(d.getFullYear(), d.getMonth()+n, 1); r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth()+1, 0).getDate())); return r; }
+const addYears = (d, n) => addMonths(d, 12*n);
+const fmtD = d => d ? d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
+const fmtDs = s => fmtD(pd(s));
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const money = n => 'SGD ' + Math.round(n||0).toLocaleString('en-SG');
+const kfmt = n => { n = n||0; return n >= 1e6 ? (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(Math.round(n)); };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const initials = n => String(n||'?').replace(/\|.*/,'').trim().split(/\s+/).slice(0,2).map(w => w[0]||'').join('').toUpperCase();
+const uid = p => p + '-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase();
+const tag = (label, color) => `<span class="tag" style="color:${color};border-color:${color}55;background:${color}18">${esc(label)}</span>`;
+function nowStamp(){ const d = new Date(); return iso(d) + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0'); }
+function toast(msg, ms){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 2200); }
+function nextBday(dob){ const b = pd(dob); if (!b) return null; const t = TODAY(); let n = new Date(t.getFullYear(), b.getMonth(), b.getDate()); if (n < t) n = new Date(t.getFullYear()+1, b.getMonth(), b.getDate()); return n; }
+function ageOn(dob, on){ const b = pd(dob); if (!b) return null; on = on || TODAY(); let a = on.getFullYear() - b.getFullYear(); if (on.getMonth() < b.getMonth() || (on.getMonth() === b.getMonth() && on.getDate() < b.getDate())) a--; return a; }
+function phoneDigits(m){ const d = String(m||'').replace(/\D/g,''); return d.length === 8 ? '65' + d : d; }
+function maskNric(n){ n = String(n||''); return n.length > 4 ? n[0] + '•'.repeat(Math.max(n.length-5,1)) + n.slice(-4) : n; }
+
+// ── CALCULATIONS ──────────────────────────────────────────────────────────
+const PERIODS = { monthly:12, quarterly:4, 'half-yearly':2, 'half yearly':2, 'semi-annual':2, yearly:1, annual:1, annually:1 };
+const CATS = ['Protection','Wealth','Investment','Savings'];
+const CAT_COLOR = { Protection:'#60a5fa', Wealth:'#2a9d8f', Investment:'#a78bfa', Savings:'#e9c46a', FD:'#f4a261' };
+function inferCat(product){ return /shield|term|critical|protect|health|hospital|accident|disab|careshield|whole ?life|early ?crit|cancer|legacy/i.test(product||'') ? 'Protection' : 'Wealth'; }
+function isInactive(status){ return /laps|surrend|terminat|matur|claim|cancel|void|closed/i.test(status||''); }
+
+function polCalc(p){
+  const inc = pd(p.inception), today = TODAY();
+  const freq = String(p.freq||'Yearly').trim(), single = /single/i.test(freq);
+  const per = PERIODS[freq.toLowerCase()] || 1;
+  const maxYears = /^\d+$/.test(String(p.maxPay).trim()) ? +p.maxPay : null;
+  let paid = 0, next = null;
+  if (inc) {
+    if (single) paid = 1;
+    else { let i = 0, d = new Date(inc); while (d <= today && i < 1200) { paid++; i++; d = addMonths(inc, 12/per*i); } next = d; }
+  }
+  const maxPeriods = single ? 1 : maxYears ? maxYears * per : null;
+  if (maxPeriods != null) paid = Math.min(paid, maxPeriods);
+  const fullyPaid = single || (maxPeriods != null && paid >= maxPeriods);
+  const ap = num(p.ap);
+  const premiumsPaid = single ? ap : ap / per * paid;
+  const inactive = isInactive(p.status);
+  const category = CATS.includes(p.category) ? p.category : inferCat(p.product);
+  const cv = num(p.currentValue);
+  const aum = (inactive || category === 'Protection') ? 0 : (cv > 0 ? cv : premiumsPaid);
+  let anniv = null;
+  if (inc) { anniv = new Date(today.getFullYear(), inc.getMonth(), inc.getDate()); if (anniv < today) anniv = addYears(anniv, 1); if (anniv <= inc) anniv = addYears(inc, 1); }
+  const flag = String(p.cgFlag||'').trim();
+  const cgPending = !inactive && (/pending/i.test(flag) || (!flag && /flexi life income/i.test(p.product||'')));
+  const cgAchieved = /achiev|yes|done|✓/i.test(flag);
+  const cgDate = pd(p.cgDate) || ((cgPending || cgAchieved) && inc ? addYears(inc, 3) : null);
+  return { inc, single, per, paid, fullyPaid, next: (fullyPaid || inactive) ? null : next, premiumsPaid, aum, category, inactive, anniv, cgPending, cgAchieved, cgDate, instalment: single ? ap : ap / per };
+}
+
+function fdCalc(f){
+  const place = pd(f.placement), ten = num(f.tenure);
+  const mat = pd(f.maturity) || (place && ten ? addMonths(place, ten) : null);
+  const principal = num(f.principal), rate = num(f.rate);
+  const interest = principal * rate / 100 * (ten || 12) / 12;
+  const active = !/matur|withdr|renew|closed|uplift/i.test(f.status||'');
+  return { mat, principal, rate, interest, maturityAmt: principal + interest, active };
+}
+
+let CALC = { clientAum:{}, clientTier:{}, lastTouch:{}, fuCount:0 };
+function recalc(){
+  // Legacy shim from V1: some policies were booked under "CIMB"
+  const REASSIGN = {'83445024':'SC-0047','80411596':'SC-0047','83609445':'SC-0060'};
+  DB.policies.forEach(p => { if (p.clientId === 'CIMB' && REASSIGN[p.polId]) p.clientId = REASSIGN[p.polId]; p._c = polCalc(p); });
+  DB.fds.forEach(f => f._c = fdCalc(f));
+  // Placeholder clients for policies whose Client ID isn't on the Clients sheet
+  DB.policies.forEach(p => {
+    if (p.clientId && /^SC-/i.test(p.clientId) && !DB.clients.find(c => c.id === p.clientId))
+      DB.clients.push(Object.assign(blankClient(), { id:p.clientId, name:p.client || p.clientId, _placeholder:true }));
+  });
+  const aum = {};
+  DB.policies.forEach(p => { aum[p.clientId] = (aum[p.clientId]||0) + p._c.aum; });
+  if (CFG.includeFD) DB.fds.forEach(f => { if (f._c.active) aum[f.clientId] = (aum[f.clientId]||0) + f._c.principal; });
+  CALC.clientAum = aum;
+  CALC.clientTier = {};
+  DB.clients.forEach(c => { const a = aum[c.id]||0; CALC.clientTier[c.id] = a >= CFG.c1 ? 'C1' : a >= CFG.c2 ? 'C2' : 'C3'; });
+  // Last touchpoint per person
+  const lt = {};
+  const bump = (id, s) => { const d = pd(s); if (id && d && d <= TODAY() && (!lt[id] || d > lt[id])) lt[id] = d; };
+  DB.clients.forEach(c => bump(c.id, c.lastContact));
+  DB.collabs.forEach(c => bump(c.id, c.lastTouch));
+  DB.appts.forEach(a => { if (/done/i.test(a.status)) bump(a.personId, a.date); });
+  DB.interactions.forEach(i => bump(i.personId, i.date || i.ts));
+  CALC.lastTouch = lt;
+}
+const tierOf = id => CALC.clientTier[id] || 'C3';
+const aumOf = id => CALC.clientAum[id] || 0;
+const TIER_COLOR = { C1:'var(--c1)', C2:'var(--c2)', C3:'var(--c3)' };
+const TIER_HEX = { C1:'#a78bfa', C2:'#2a9d8f', C3:'#e9c46a' };
+function blankClient(){ const o = {}; MAP.clients.f.forEach(([k]) => o[k] = ''); return o; }
+const clientById = id => DB.clients.find(c => c.id === id);
+const collabById = id => DB.collabs.find(c => c.id === id);
+
+// ── SYNC ──────────────────────────────────────────────────────────────────
+function cacheDB(){ const c = {}; Object.keys(DB).forEach(t => c[t] = DB[t].map(r => { const o = Object.assign({}, r); delete o._c; return o; })); store('sil2_cache', c); }
+function setStatus(){
+  const b = $('#syncBtn');
+  if (CFG.demo) { b.textContent = 'Demo'; b.style.color = 'var(--amber)'; return; }
+  if (!CFG.url || !CFG.key) { b.textContent = 'Not connected'; b.style.color = 'var(--red)'; return; }
+  if (QUEUE.length) { b.textContent = '⏳ ' + QUEUE.length + ' to save'; b.style.color = 'var(--amber)'; return; }
+  b.textContent = lastSync ? '✓ ' + new Date(lastSync).toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit'}) : '↻ Sync';
+  b.style.color = 'var(--green)';
+}
+
+async function pull(manual){
+  if (CFG.demo) { if (manual) toast('Demo mode — connect your Sheet in ⚙ Settings'); return; }
+  if (!CFG.url || !CFG.key) { if (manual) openSettings(); return; }
+  await flush();
+  const b = $('#syncBtn'); b.textContent = '↻ Syncing…'; b.style.color = 'var(--amber)';
+  try {
+    const r = await fetch(CFG.url + (CFG.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CFG.key) + '&t=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Sync failed');
+    const fresh = emptyDB();
+    Object.keys(fresh).forEach(t => fresh[t] = (j[t] || []).map(row => fromRow(t, row)).filter(o => o[idKey(t)]));
+    DB = fresh;
+    lastSync = Date.now(); store('sil2_lastsync', lastSync);
+    cacheDB(); recalc(); renderAll();
+    if (manual) toast('Synced with Google Sheet');
+  } catch (e) {
+    console.error(e);
+    toast('Sync failed: ' + String(e.message || e).slice(0, 80), 4000);
+  }
+  setStatus();
+}
+
+function push(op){
+  if (CFG.demo) return;
+  op.opId = uid('OP'); QUEUE.push(op); store('sil2_queue', QUEUE); setStatus(); flush();
+}
+let flushing = false;
+async function flush(){
+  if (flushing || !QUEUE.length || CFG.demo || !CFG.url || !CFG.key) return;
+  flushing = true;
+  const ops = QUEUE.slice();
+  try {
+    const r = await fetch(CFG.url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ key: CFG.key, action:'batch', ops }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Save failed');
+    const sent = new Set(ops.map(o => o.opId));
+    QUEUE = QUEUE.filter(o => !sent.has(o.opId)); store('sil2_queue', QUEUE);
+    const errs = [];
+    (j.results || []).forEach(res => {
+      const op = ops.find(o => o.opId === res.opId);
+      if (!res.ok) errs.push(res.error);
+      if (res.calendarError) errs.push('Calendar: ' + res.calendarError);
+      if (res.eventId !== undefined && op && op.sheet === 'Appointments') {
+        const a = DB.appts.find(x => x.apId === op.id); if (a) { a.calEventId = res.eventId; cacheDB(); }
+      }
+    });
+    toast(errs.length ? '⚠ ' + errs[0].slice(0, 90) : '✓ Saved to Google Sheet', errs.length ? 4500 : 1600);
+    if (QUEUE.length) setTimeout(flush, 50);   // ops added while this batch was in flight
+  } catch (e) {
+    console.warn('Flush failed', e);
+    toast('Saved on this phone — will upload when online', 2600);
+  }
+  flushing = false; setStatus();
+}
+window.addEventListener('online', flush);
+
+/** Save a record locally and queue the Sheet write (only changed fields are sent). */
+function saveRec(t, rec, extra){
+  const k = idKey(t), arr = DB[t];
+  const i = arr.findIndex(x => x[k] === rec[k]);
+  const prev = i >= 0 ? arr[i] : null;
+  const row = {};
+  MAP[t].f.forEach(([fk, h]) => {
+    if (fk === k || rec[fk] === undefined) return;
+    const nv = String(rec[fk] ?? ''), ov = prev ? String(prev[fk] ?? '') : '';
+    if (!prev ? nv !== '' : (nv !== ov || (MAP[t].always.includes(fk) && nv !== ''))) row[h] = nv;
+  });
+  if (i >= 0) arr[i] = Object.assign({}, prev, rec); else arr.push(Object.assign({}, rec));
+  const saved = arr[i >= 0 ? i : arr.length - 1]; delete saved._placeholder;
+  if (Object.keys(row).length || (extra && extra.calendar)) push(Object.assign({ action:'upsert', sheet: MAP[t].sheet, id: rec[k], row }, extra || {}));
+  cacheDB(); recalc(); renderAll();
+  return saved;
+}
+function deleteRec(t, id, extra){
+  const k = idKey(t);
+  DB[t] = DB[t].filter(x => x[k] !== id);
+  push(Object.assign({ action:'delete', sheet: MAP[t].sheet, id }, extra || {}));
+  cacheDB(); recalc(); renderAll();
+}
+
+// ── GENERIC FORM ENGINE ───────────────────────────────────────────────────
+let F = null;
+function openForm(cfg){
+  F = Object.assign({ saveLabel:'Save' }, cfg, { v: Object.assign({}, cfg.values || {}) });
+  $('#formTitle').textContent = F.title;
+  renderForm();
+  $('#formFtr').innerHTML =
+    (F.onDelete ? `<button class="btn btn-red" style="flex:0 0 auto" onclick="formDelete()">Delete</button>` : '') +
+    `<button class="btn" onclick="closeForm()">Cancel</button><button class="btn btn-teal" onclick="formSave()">${esc(F.saveLabel)}</button>`;
+  $('#formModal').classList.add('open');
+  $('#formBody').scrollTop = 0;
+}
+function closeForm(){ $('#formModal').classList.remove('open'); F = null; }
+function optsOf(f){ return typeof f.options === 'function' ? f.options(F.v) : (f.options || []); }
+function fieldHTML(f){
+  if (f.showIf && !f.showIf(F.v)) return '';
+  if (f.type === 'row') return `<div class="f-row">${f.fields.map(fieldHTML).join('')}</div>`;
+  if (f.type === 'section') return `<div class="f-sec">${esc(f.label)}</div>`;
+  if (f.type === 'prompt') return `<div class="prompt ${f.tone||''}">${typeof f.html === 'function' ? f.html(F.v) : f.html}</div>`;
+  if (f.type === 'html') return f.html(F.v);
+  const val = F.v[f.k] ?? '';
+  const lab = f.label ? `<label>${esc(f.label)}${f.req ? ' <span class="req">*</span>' : ''}</label>` : '';
+  const hint = f.hint ? `<div class="hint">${typeof f.hint === 'function' ? f.hint(F.v) : esc(f.hint)}</div>` : '';
+  let input;
+  switch (f.type) {
+    case 'chips':
+      input = `<div class="opt-chips">${optsOf(f).map((o, i) => `<button type="button" class="chip ${String(val) === o ? 'on' : ''}" onclick="fChip('${f.k}',${i})">${esc(o)}</button>`).join('')}</div>`; break;
+    case 'select':
+      input = `<select onchange="fSet('${f.k}',this.value)"><option value="">—</option>${optsOf(f).map(o => `<option ${String(val) === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}${val && !optsOf(f).includes(String(val)) ? `<option selected>${esc(val)}</option>` : ''}</select>`; break;
+    case 'textarea':
+      input = `<textarea id="fi_${f.k}" placeholder="${esc(f.ph||'')}" oninput="fIn('${f.k}',this.value)">${esc(val)}</textarea>` +
+        (f.suggest ? `<div class="suggest">${f.suggest.map((s, i) => `<button type="button" onclick="fAppend('${f.k}',${i})">+ ${esc(s)}</button>`).join('')}</div>` : ''); break;
+    case 'check':
+      return `<label class="checkline"><input type="checkbox" ${val === 'Yes' ? 'checked' : ''} onchange="fSet('${f.k}',this.checked?'Yes':'')"/> ${esc(f.label)}</label>`;
+    default:
+      input = `<input id="fi_${f.k}" type="${f.type||'text'}" value="${esc(val)}" placeholder="${esc(f.ph||'')}" ${f.list ? `list="dl_${f.k}"` : ''} ${f.type === 'date' || f.type === 'time' || f.live ? `onchange="fSet('${f.k}',this.value)"` : ''} oninput="fIn('${f.k}',this.value)" ${f.inputmode ? `inputmode="${f.inputmode}"` : ''}/>` +
+        (f.list ? `<datalist id="dl_${f.k}">${f.list.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '');
+  }
+  return `<div class="f">${lab}${input}${hint}</div>`;
+}
+function renderForm(){ const st = $('#formBody').scrollTop; $('#formBody').innerHTML = F.fields.map(fieldHTML).join(''); $('#formBody').scrollTop = st; }
+function fIn(k, v){ F.v[k] = v; if (F.onChange) F.onChange(k, F.v, false); }
+function fSet(k, v){ F.v[k] = v; if (F.onChange) F.onChange(k, F.v, true); renderForm(); }
+function fChip(k, i){ const f = findField(F.fields, k); const o = optsOf(f)[i]; fSet(k, F.v[k] === o && !f.req ? '' : o); }
+function fAppend(k, i){ const f = findField(F.fields, k); const cur = F.v[k] || ''; fSet(k, (cur ? cur.replace(/\s+$/,'') + (/[.;,]$/.test(cur.trim()) ? ' ' : '; ') : '') + f.suggest[i]); }
+function findField(list, k){ for (const f of list) { if (f.k === k) return f; if (f.fields) { const r = findField(f.fields, k); if (r) return r; } } return null; }
+function allFields(list){ return list.flatMap(f => f.fields ? allFields(f.fields) : [f]); }
+function formSave(){
+  const miss = allFields(F.fields).filter(f => f.req && (!f.showIf || f.showIf(F.v)) && !String(F.v[f.k] ?? '').trim());
+  if (miss.length) { toast('Please fill: ' + miss.map(f => f.label).join(', ')); return; }
+  const r = F.onSave(F.v);
+  if (r !== false) closeForm();
+}
+function formDelete(){ if (confirm('Delete this record? It will also be removed from the Google Sheet.')) { F.onDelete(F.v); closeForm(); } }
+</script>
+<script>
+// ── TABS ──────────────────────────────────────────────────────────────────
+let TAB = 'follow';
+const TAB_TITLES = { follow:'Follow-ups', overview:'Overview', clients:'Client Profiles', collab:'Collab' };
+function showTab(t){
+  TAB = t;
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $('#hdrTitle').textContent = TAB_TITLES[t];
+  renderTab(t); window.scrollTo(0, 0);
+}
+function renderTab(t){ ({ follow:renderFollow, overview:renderOverview, clients:renderClients, collab:renderCollab })[t](); }
+function renderAll(){
+  renderHeader(); renderTab(TAB);
+  if ($('#sheet').classList.contains('open') && SHEET) SHEET.render();
+}
+function renderHeader(){
+  const total = DB.clients.reduce((s, c) => s + aumOf(c.id), 0);
+  const fu = buildFollowUps().filter(x => !DONE[x.key] && x.days <= 7).length;
+  CALC.fuCount = fu;
+  $('#hdrStats').innerHTML = `<span>AUM <b>${kfmt(total)}</b></span><span>Clients <b>${DB.clients.length}</b></span><span>Collabs <b>${DB.collabs.length}</b></span><span>Due ≤7d <b style="color:${fu ? 'var(--red)' : 'var(--teal)'}">${fu}</b></span>`;
+  const b = $('#fuBadge'); b.style.display = fu ? '' : 'none'; b.textContent = fu;
+  $('#demoBanner').style.display = CFG.demo ? '' : 'none';
+  setStatus();
+}
+
+// ═════════════════════════ TAB 1 — FOLLOW-UPS ═════════════════════════════
+const FU_KINDS = [
+  { k:'Birthday',  label:'Birthdays',                    icon:'🎂', color:'#f4a261', win:'next 30 days' },
+  { k:'Policy',    label:'Policy payment / anniversary', icon:'📄', color:'#60a5fa', win:'premiums next 60 days · anniversaries next 30' },
+  { k:'CG',        label:'Capital Guarantee (Singlife)', icon:'🛡', color:'#a78bfa', win:'−90 to +120 days' },
+  { k:'FD',        label:'Fixed deposit maturity',       icon:'🏦', color:'#e9c46a', win:'next 60 days' },
+  { k:'Meeting',   label:'Appointments',                 icon:'📅', color:'#2a9d8f', win:'next 21 days + needing outcome' },
+];
+let fuFilter = 'All';
+
+function buildFollowUps(){
+  const out = [], T = TODAY();
+  DB.clients.forEach(c => {
+    const d = nextBday(c.dob); if (!d) return; const n = daysTo(d);
+    if (n <= 30) out.push({ kind:'Birthday', date:d, days:n, pid:c.id, title:c.name, sub:`Turns ${ageOn(c.dob, d)} · ${DOW[d.getDay()]}`, key:`bday|${c.id}|${d.getFullYear()}` });
+  });
+  DB.eco.forEach(e => {
+    const d = nextBday(e.dob); if (!d) return; const n = daysTo(d); const c = clientById(e.clientId);
+    if (n <= 30) out.push({ kind:'Birthday', date:d, days:n, pid:e.clientId, title:e.name, sub:`${e.relationship || 'Ecosystem'} of ${c ? c.name : e.clientId} · turns ${ageOn(e.dob, d)}`, key:`bday|${e.ecoId}|${d.getFullYear()}` });
+  });
+  DB.policies.forEach(p => {
+    const c = p._c; if (c.inactive) return;
+    const who = (clientById(p.clientId) || {}).name || p.client;
+    if (c.next) {
+      const n = daysTo(c.next);
+      if (n >= -14 && n <= 60) out.push({ kind:'Policy', tagTxt:'Premium due', date:c.next, days:n, pid:p.clientId, title:who, sub:`${p.product} · ${money(c.instalment)} · #${p.polId}`, key:`prem|${p.polId}|${iso(c.next)}` });
+    } else if (c.anniv) {
+      const n = daysTo(c.anniv);
+      if (n <= 30) out.push({ kind:'Policy', tagTxt:'Anniversary', date:c.anniv, days:n, pid:p.clientId, title:who, sub:`${p.product} · ${c.anniv.getFullYear() - c.inc.getFullYear()} yrs · review chance`, key:`anniv|${p.polId}|${iso(c.anniv)}` });
+    }
+    if (c.cgPending && c.cgDate) {
+      const n = daysTo(c.cgDate);
+      if (n >= -90 && n <= 120) out.push({ kind:'CG', date:c.cgDate, days:n, pid:p.clientId, title:who, sub:`${p.product} · #${p.polId} · AUM ${money(c.aum)}`, key:`cg|${p.polId}`, polId:p.polId });
+    }
+  });
+  DB.fds.forEach(f => {
+    const c = f._c; if (!c.active || !c.mat) return; const n = daysTo(c.mat);
+    const who = (clientById(f.clientId) || {}).name || f.client;
+    if (n >= -30 && n <= 60) out.push({ kind:'FD', date:c.mat, days:n, pid:f.clientId, title:who, sub:`${f.bank} · ${money(c.principal)} @ ${c.rate}% → ~${money(c.maturityAmt)}`, key:`fd|${f.fdId}|${iso(c.mat)}`, fdId:f.fdId });
+  });
+  DB.appts.forEach(a => {
+    if (!/plann|tentat/i.test(a.status)) return; const d = pd(a.date); if (!d) return; const n = daysTo(d);
+    if (n >= -30 && n <= 21) out.push({ kind:'Meeting', date:d, days:n, pid:a.personId, ptype:a.personType, title:a.personName, sub:`${a.status === 'Tentative' ? 'Tentative · ' : ''}${a.time ? a.time + ' · ' : ''}${a.mode || ''}${a.apptType ? ' · ' + a.apptType : ''}${a.agenda ? ' — ' + a.agenda : ''}`, key:`appt|${a.apId}`, apId:a.apId, overdue:n < 0 });
+  });
+  return out.sort((a, b) => a.days - b.days);
+}
+
+function daysLabel(n, overdue){
+  if (n === 0) return ['Today', 'var(--red)'];
+  if (n === 1) return ['Tomorrow', 'var(--red)'];
+  if (n < 0) return [(overdue ? 'Update · ' : '') + (-n) + 'd ago', 'var(--muted)'];
+  return ['in ' + n + 'd', n <= 7 ? 'var(--red)' : n <= 30 ? 'var(--amber)' : 'var(--muted)'];
+}
+
+function fuItemHTML(x, color){
+  const done = !!DONE[x.key];
+  const [dl, dc] = daysLabel(x.days, x.overdue);
+  const open = x.ptype === 'Collab' ? `openCollab(${A(x.pid)})` : `openClient(${A(x.pid)})`;
+  let extra = '';
+  if (x.kind === 'CG' && !done) extra = `<button class="btn btn-sm" style="margin-top:6px" onclick="event.stopPropagation();markCG(${A(x.polId)})">Mark CG achieved</button>`;
+  if (x.kind === 'FD' && !done) extra = `<button class="btn btn-sm" style="margin-top:6px" onclick="event.stopPropagation();editFD(${A(x.fdId)})">Update FD</button>`;
+  if (x.kind === 'Meeting') extra = `<button class="btn btn-sm" style="margin-top:6px" onclick="event.stopPropagation();editAppt(${A(x.apId)})">${x.overdue ? 'Log outcome' : 'Open'}</button>`;
+  return `<div class="fu tap ${done ? 'done' : ''}" style="--k:${color}" onclick="${open}">
+    <div class="datebox"><div class="d">${x.date.getDate()}</div><div class="m">${MON[x.date.getMonth()]}</div></div>
+    <div class="grow">
+      <div class="fu-title ellipsis">${esc(x.title)} ${x.tagTxt ? tag(x.tagTxt, color) : ''}</div>
+      <div class="fu-sub">${esc(x.sub)}</div>${extra}
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+      <div class="days" style="color:${dc}">${dl}</div>
+      ${x.kind === 'Meeting' ? '' : `<button class="check ${done ? 'on' : ''}" title="Mark followed up" onclick="event.stopPropagation();toggleDone(${A(x.key)})">✓</button>`}
+    </div>
+  </div>`;
+}
+function toggleDone(k){ if (DONE[k]) delete DONE[k]; else DONE[k] = Date.now(); store('sil2_done', DONE); renderAll(); }
+
+function markCG(polId){
+  const p = DB.policies.find(x => x.polId === polId); if (!p) return;
+  if (!confirm(`Mark capital guarantee as achieved for ${p.product} (#${polId})?\nThis updates "Capital Guaranteed?" in the Sheet.`)) return;
+  saveRec('policies', Object.assign({}, p, { cgFlag:'Achieved' }));
+  toast('CG marked achieved');
+}
+
+function renderFollow(){
+  const items = buildFollowUps();
+  const counts = {}; FU_KINDS.forEach(k => counts[k.k] = items.filter(x => x.kind === k.k && !DONE[x.key]).length);
+  const wk = items.filter(x => !DONE[x.key] && x.days >= 0 && x.days <= 7).length;
+  const overdueMeet = items.filter(x => x.kind === 'Meeting' && x.overdue).length;
+  const reconnect = DB.clients.filter(c => { const d = CALC.lastTouch[c.id]; return !d || daysTo(d) < -90; })
+    .sort((a, b) => aumOf(b.id) - aumOf(a.id)).slice(0, 8);
+
+  let h = `<div class="summary-strip">
+    <div class="stat"><div class="v" style="color:${wk ? 'var(--red)' : 'var(--teal)'}">${wk}</div><div class="l">due this week</div></div>
+    <div class="stat"><div class="v">${items.filter(x => !DONE[x.key]).length}</div><div class="l">open follow-ups</div></div>
+    <div class="stat"><div class="v" style="color:${overdueMeet ? 'var(--amber)' : 'var(--text)'}">${overdueMeet}</div><div class="l">meetings to log</div></div>
+  </div>
+  <div class="chips">${['All', ...FU_KINDS.map(k => k.k)].map(k => {
+    const def = FU_KINDS.find(x => x.k === k);
+    return `<button class="chip ${fuFilter === k ? 'on' : ''}" onclick="fuFilter='${k}';renderFollow()">${def ? def.icon + ' ' + (k === 'Policy' ? 'Policy' : def.label.split(' ')[0]) : 'All'}${def && counts[k] ? `<span class="n">${counts[k]}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+
+  FU_KINDS.forEach(kind => {
+    if (fuFilter !== 'All' && fuFilter !== kind.k) return;
+    const list = items.filter(x => x.kind === kind.k);
+    const open = list.filter(x => !DONE[x.key]), done = list.filter(x => DONE[x.key]);
+    h += `<div class="sec-title"><span>${kind.icon} ${kind.label}</span><span class="tiny" style="letter-spacing:0;text-transform:none">${kind.win} · <span class="count">${open.length}</span></span></div>`;
+    h += list.length ? open.concat(done).map(x => fuItemHTML(x, kind.color)).join('') : `<div class="empty">Nothing in this window.</div>`;
+  });
+
+  if (fuFilter === 'All' && reconnect.length) {
+    h += `<div class="sec-title"><span>🤝 Reconnect (no touchpoint 90d+)</span><span class="count">${reconnect.length}</span></div>`;
+    h += reconnect.map(c => {
+      const d = CALC.lastTouch[c.id], t = tierOf(c.id);
+      return `<div class="fu tap" style="--k:${TIER_HEX[t]}" onclick="openClient(${A(c.id)})">
+        <div class="avatar" style="color:${TIER_HEX[t]};border-color:${TIER_HEX[t]}">${esc(initials(c.name))}</div>
+        <div class="grow"><div class="fu-title ellipsis">${esc(c.name)} ${tag(t, TIER_HEX[t])}</div><div class="fu-sub">${d ? 'Last touch ' + fmtD(d) : 'No touchpoint logged'} · AUM ${kfmt(aumOf(c.id))}</div></div>
+        <button class="btn btn-sm" onclick="event.stopPropagation();newAppt(${A(c.id)},'Client')">+ Meet</button>
+      </div>`;
+    }).join('');
+  }
+  $('#tab-follow').innerHTML = h;
+}
+
+// ═════════════════════════ TAB 2 — OVERVIEW ═══════════════════════════════
+function tierStats(){
+  const tiers = ['C1','C2','C3'].map(t => ({ t, n:0, aum:0 }));
+  DB.clients.forEach(c => { const s = tiers.find(x => x.t === tierOf(c.id)); s.n++; s.aum += aumOf(c.id); });
+  const N = tiers.reduce((s, x) => s + x.n, 0), AUM = tiers.reduce((s, x) => s + x.aum, 0);
+  tiers.forEach(x => { x.np = N ? x.n / N : 0; x.ap = AUM ? x.aum / AUM : 0; });
+  return { tiers, N, AUM };
+}
+
+function pyramidSVG(st){
+  const W = 340, H = 250, PAD = 8, usableH = H - PAD * 2, minH = 26, minW = 54;
+  // heights ∝ AUM share, widths ∝ client share (each clamped so labels fit)
+  let hs = st.tiers.map(x => Math.max(minH, x.ap * usableH));
+  const sc = usableH / hs.reduce((a, b) => a + b, 0); hs = hs.map(v => v * sc);
+  const ws = st.tiers.map(x => Math.max(minW, x.np * (W - 20)));
+  let y = PAD, g = '';
+  st.tiers.forEach((x, i) => {
+    const w = ws[i], h = hs[i], xL = (W - w) / 2, col = TIER_HEX[x.t];
+    g += `<rect x="${xL}" y="${y}" width="${w}" height="${h - 3}" rx="5" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.5"/>`;
+    g += `<text x="${W / 2}" y="${y + (h - 3) / 2 + 4}" text-anchor="middle" fill="${col}" font-size="12" font-weight="700">${x.t}${h > 40 && w > 110 ? ` · ${pct(x.n, st.N)}% ppl · ${Math.round(x.ap * 100)}% AUM` : ''}</text>`;
+    y += h;
+  });
+  // ideal-pyramid ghost outline
+  g = `<path d="M${W / 2} ${PAD} L${W - 10} ${H - PAD} L10 ${H - PAD} Z" fill="none" stroke="#6b8fa3" stroke-opacity=".35" stroke-dasharray="4 4"/>` + g;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:420px;display:block;margin:0 auto" role="img" aria-label="Client pyramid">${g}</svg>`;
+}
+
+function concentration(st){
+  const aums = DB.clients.map(c => ({ c, a: aumOf(c.id) })).sort((a, b) => b.a - a.a);
+  const top1 = aums[0] ? aums[0].a / (st.AUM || 1) : 0;
+  const top5 = aums.slice(0, 5).reduce((s, x) => s + x.a, 0) / (st.AUM || 1);
+  const c1 = st.tiers[0];
+  const weight = c1.np ? c1.ap / c1.np : 0;
+  let level = 'Healthy', color = 'var(--green)';
+  if (c1.ap >= 0.6 || top1 >= 0.25) { level = 'High concentration risk'; color = 'var(--red)'; }
+  else if (c1.ap >= 0.4 || top1 >= 0.15) { level = 'Moderate concentration'; color = 'var(--amber)'; }
+  const shapeOK = st.tiers[2].n >= st.tiers[1].n && st.tiers[1].n >= st.tiers[0].n;
+  return { aums, top1, top5, weight, level, color, shapeOK };
+}
+
+function renderOverview(){
+  const st = tierStats(), cc = concentration(st);
+  const c1 = st.tiers[0];
+  let h = `<div class="sec-title">Client pyramid</div>
+  <div class="card">
+    ${pyramidSVG(st)}
+    <div class="between tiny muted" style="margin-top:8px"><span>↔ width = % clients</span><span>↕ height = % AUM</span><span>┄ ideal</span></div>
+    <table class="tier-table" style="margin-top:10px">
+      <tr><th>Tier</th><th>Clients</th><th>% ppl</th><th>AUM</th><th>% AUM</th><th>Avg / client</th></tr>
+      ${st.tiers.map(x => `<tr><td>${tag(x.t, TIER_HEX[x.t])}</td><td>${x.n}</td><td>${Math.round(x.np * 100)}%</td><td>${kfmt(x.aum)}</td><td style="color:${TIER_HEX[x.t]};font-weight:700">${Math.round(x.ap * 100)}%</td><td>${kfmt(x.n ? x.aum / x.n : 0)}</td></tr>`).join('')}
+      <tr><td class="bold">Total</td><td class="bold">${st.N}</td><td></td><td class="bold">${kfmt(st.AUM)}</td><td></td><td>${kfmt(st.N ? st.AUM / st.N : 0)}</td></tr>
+    </table>
+    <div class="tiny muted" style="margin-top:8px">C1 ≥ ${kfmt(CFG.c1)} · C2 ${kfmt(CFG.c2)}–${kfmt(CFG.c1)} · C3 &lt; ${kfmt(CFG.c2)} · AUM = premiums paid (or current value) on wealth plans${CFG.includeFD ? ' + active FDs' : ''}; protection excluded. <a href="#" style="color:var(--teal)" onclick="openSettings();return false">Change</a></div>
+  </div>
+
+  <div class="verdict" style="border-color:${cc.color}66;background:${cc.color}12">
+    <div class="bold" style="color:${cc.color};margin-bottom:4px">${cc.level}</div>
+    <div class="small" style="line-height:1.55">
+      C1 holds <b>${Math.round(c1.ap * 100)}%</b> of AUM with <b>${Math.round(c1.np * 100)}%</b> of clients${c1.np ? ` (each C1 client carries ${cc.weight.toFixed(1)}× their share)` : ''}.<br>
+      Largest client = <b>${Math.round(cc.top1 * 100)}%</b> of AUM · Top 5 = <b>${Math.round(cc.top5 * 100)}%</b>.<br>
+      ${cc.shapeOK ? '✓ Base is wider than the top — pyramid shape holds.' : '⚠ Shape is inverted somewhere — a wider base of C2/C3 clients would reduce dependence on a few HNW accounts.'}
+    </div>
+  </div>
+
+  <div class="sec-title">Top 5 by AUM</div>
+  <div class="card">${cc.aums.slice(0, 5).map((x, i) => `
+    <div class="tap" style="margin-bottom:${i < 4 ? 10 : 0}px" onclick="openClient(${A(x.c.id)})">
+      <div class="between small"><span class="ellipsis">${i + 1}. ${esc(x.c.name)} ${tag(tierOf(x.c.id), TIER_HEX[tierOf(x.c.id)])}</span><span class="money">${kfmt(x.a)} · ${pct(x.a, st.AUM)}%</span></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${pct(x.a, cc.aums[0].a || 1)}%;background:${TIER_HEX[tierOf(x.c.id)]}"></i></div>
+    </div>`).join('') || '<div class="empty">No AUM yet.</div>'}</div>`;
+
+  // Holdings mix
+  const mix = { Wealth:0, Investment:0, Savings:0, FD:0 }, prot = { n:0, sa:0 };
+  DB.policies.forEach(p => { if (p._c.inactive) return; if (p._c.category === 'Protection') { prot.n++; prot.sa += num(p.sa); } else mix[p._c.category] += p._c.aum; });
+  DB.fds.forEach(f => { if (f._c.active) mix.FD += f._c.principal; });
+  const mixTot = Object.values(mix).reduce((a, b) => a + b, 0);
+  const ins = {}; DB.policies.forEach(p => { if (!p._c.inactive && p._c.aum) ins[p.insurer || 'Other'] = (ins[p.insurer || 'Other'] || 0) + p._c.aum; });
+  const insTot = Object.values(ins).reduce((a, b) => a + b, 0);
+  h += `<div class="grid-auto">
+    <div><div class="sec-title">Assets by type</div><div class="card">${Object.entries(mix).map(([k, v]) => `
+      <div style="margin-bottom:9px"><div class="between small"><span>${k === 'FD' ? 'Fixed deposits' : k}</span><span class="money">${kfmt(v)} · ${pct(v, mixTot)}%</span></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${pct(v, mixTot)}%;background:${CAT_COLOR[k]}"></i></div></div>`).join('')}
+      <div class="tiny muted">Protection: ${prot.n} policies · SA ${kfmt(prot.sa)}</div></div></div>
+    <div><div class="sec-title">AUM by insurer</div><div class="card">${Object.entries(ins).sort((a, b) => b[1] - a[1]).map(([k, v]) => `
+      <div style="margin-bottom:9px"><div class="between small"><span>${esc(k)}</span><span class="money">${kfmt(v)} · ${pct(v, insTot)}%</span></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${pct(v, insTot)}%;background:var(--teal)"></i></div></div>`).join('') || '<div class="empty">—</div>'}</div></div>
+  </div>`;
+
+  // Estate readiness
+  h += `<div class="sec-title">Estate readiness (clients marked Done)</div><div class="card">${ESTATE_ITEMS.map(it => {
+    const n = DB.estate.filter(e => e.item === it.k && /done/i.test(e.status)).length;
+    return `<div style="margin-bottom:9px"><div class="between small"><span>${it.k} <span class="muted tiny">${it.full}</span></span><span class="money">${n}/${st.N}</span></div><div class="bar" style="margin-top:4px"><i style="width:${pct(n, st.N)}%;background:var(--purple)"></i></div></div>`;
+  }).join('')}</div>`;
+
+  $('#tab-overview').innerHTML = h;
+}
+</script>
+<script>
+// ═════════════════════════ TAB 3 — CLIENT PROFILES ════════════════════════
+let clientQ = '', clientTier = 'All', clientSort = 'aum';
+function renderClients(){
+  const tabs = $('#tab-clients');
+  if (!tabs.dataset.built) {
+    tabs.innerHTML = `
+      <div class="row" style="margin-bottom:10px"><input class="search grow" style="margin:0" placeholder="Search name, NRIC, mobile, policy no…" oninput="clientQ=this.value;renderClientList()"/>
+      <button class="btn btn-teal" onclick="editClient()">+ Client</button></div>
+      <div id="clientChips"></div><div id="clientList"></div>`;
+    tabs.dataset.built = 1;
+  }
+  const cnt = { All: DB.clients.length }; DB.clients.forEach(c => { const t = tierOf(c.id); cnt[t] = (cnt[t] || 0) + 1; });
+  $('#clientChips').innerHTML = `<div class="chips">${['All','C1','C2','C3'].map(t => `<button class="chip ${clientTier === t ? 'on' : ''}" onclick="clientTier='${t}';renderClients()">${t}<span class="n">${cnt[t] || 0}</span></button>`).join('')}
+    <span style="flex:1"></span>${[['aum','AUM'],['name','A–Z'],['bday','Birthday'],['touch','Last touch']].map(([k, l]) => `<button class="chip ${clientSort === k ? 'on' : ''}" onclick="clientSort='${k}';renderClients()">${l}</button>`).join('')}</div>`;
+  renderClientList();
+}
+function renderClientList(){
+  const q = clientQ.toLowerCase().trim();
+  let list = DB.clients.filter(c => (clientTier === 'All' || tierOf(c.id) === clientTier) &&
+    (!q || [c.name, c.id, c.nric, c.mobile, c.email, c.area].join(' ').toLowerCase().includes(q) ||
+      DB.policies.some(p => p.clientId === c.id && (p.polId + ' ' + p.product).toLowerCase().includes(q))));
+  const s = { aum:(a, b) => aumOf(b.id) - aumOf(a.id), name:(a, b) => a.name.localeCompare(b.name),
+    bday:(a, b) => (daysTo(nextBday(a.dob)) ?? 999) - (daysTo(nextBday(b.dob)) ?? 999),
+    touch:(a, b) => (CALC.lastTouch[a.id] || 0) - (CALC.lastTouch[b.id] || 0) };
+  list.sort(s[clientSort]);
+  $('#clientList').innerHTML = list.map(c => {
+    const t = tierOf(c.id), bd = daysTo(nextBday(c.dob)), lt = CALC.lastTouch[c.id];
+    const np = DB.policies.filter(p => p.clientId === c.id && !p._c.inactive).length, nf = DB.fds.filter(f => f.clientId === c.id && f._c.active).length;
+    return `<div class="card tap list-item" onclick="openClient(${A(c.id)})">
+      <div class="avatar" style="color:${TIER_HEX[t]};border-color:${TIER_HEX[t]}">${esc(initials(c.name))}</div>
+      <div class="grow">
+        <div class="between"><div class="bold ellipsis">${esc(c.name)}</div><div class="money small">${kfmt(aumOf(c.id))}</div></div>
+        <div class="tiny muted" style="margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tag(t, TIER_HEX[t])}
+          <span>${np} polic${np === 1 ? 'y' : 'ies'}${nf ? ` · ${nf} FD` : ''}</span>
+          ${bd != null && bd <= 30 ? tag('🎂 ' + (bd ? bd + 'd' : 'today'), bd <= 7 ? '#e76f51' : '#f59e0b') : ''}
+          ${c._placeholder ? tag('not in Clients sheet', '#e76f51') : ''}
+          <span>${lt ? '· met ' + fmtD(lt) : ''}</span></div>
+      </div></div>`;
+  }).join('') || '<div class="empty">No clients match.</div>';
+}
+
+// ── PROFILE SHEET ─────────────────────────────────────────────────────────
+let SHEET = null;
+function openSheet(obj){ SHEET = obj; SHEET.render(); $('#sheet').classList.add('open'); $('#sheet').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+function closeSheet(){ $('#sheet').classList.remove('open'); SHEET = null; document.body.style.overflow = ''; }
+let profileTab = 'meet';
+function openClient(id){ if (!clientById(id)) { toast('Client not found'); return; } openSheet({ type:'client', id, render: () => renderProfile(id) }); }
+function setProfileTab(t){ profileTab = t; SHEET.render(); }
+
+function holdingsSummary(id){
+  const pols = DB.policies.filter(p => p.clientId === id && !p._c.inactive);
+  const fds = DB.fds.filter(f => f.clientId === id && f._c.active);
+  const by = {}; CATS.forEach(c => by[c] = pols.filter(p => p._c.category === c));
+  return { pols, fds, by };
+}
+function holdStrip(id){
+  const h = holdingsSummary(id);
+  const cells = CATS.map(c => `<div class="hold" style="border-color:${CAT_COLOR[c]}55"><b style="color:${CAT_COLOR[c]}">${h.by[c].length}</b>${c}${h.by[c].length && c !== 'Protection' ? ' · ' + kfmt(h.by[c].reduce((s, p) => s + p._c.aum, 0)) : ''}${c === 'Protection' && h.by[c].length ? ' · SA ' + kfmt(h.by[c].reduce((s, p) => s + num(p.sa), 0)) : ''}</div>`);
+  cells.push(`<div class="hold" style="border-color:${CAT_COLOR.FD}55"><b style="color:${CAT_COLOR.FD}">${h.fds.length}</b>FD${h.fds.length ? ' · ' + kfmt(h.fds.reduce((s, f) => s + f._c.principal, 0)) : ''}</div>`);
+  return `<div class="hold-strip">${cells.join('')}</div>`;
+}
+
+function renderProfile(id){
+  const c = clientById(id); if (!c) { closeSheet(); return; }
+  const t = tierOf(id), bd = nextBday(c.dob), bdn = daysTo(bd), age = ageOn(c.dob);
+  $('#sheetTitle').textContent = c.name;
+  $('#sheetActions').innerHTML = `<button class="btn btn-sm" onclick="editClient(${A(id)})">✎ Edit</button>`;
+  const ph = phoneDigits(c.mobile || c.wa);
+  let h = `<div class="sheet-body" style="padding-bottom:0">
+    <div class="row">
+      <div class="avatar" style="width:52px;height:52px;font-size:17px;color:${TIER_HEX[t]};border-color:${TIER_HEX[t]}">${esc(initials(c.name))}</div>
+      <div class="grow">
+        <div class="bold" style="font-size:17px">${esc(c.name)}</div>
+        <div class="tiny muted" style="margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tag(t, TIER_HEX[t])}<span class="money" style="color:var(--text)">${money(aumOf(id))}</span>
+          ${age != null ? `<span>· ${age} yrs</span>` : ''}${bdn != null ? `<span>· 🎂 ${bdn === 0 ? 'today' : 'in ' + bdn + 'd'}</span>` : ''}<span>· ${esc(c.id)}</span></div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-teal" onclick="newAppt(${A(id)},'Client')">+ Appointment</button>
+      ${ph ? `<a class="btn" href="tel:+${ph}">📞 Call</a><a class="btn" href="https://wa.me/${ph}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+      <button class="btn" onclick="quickNote(${A(id)},'Client')">📝 Note</button>
+    </div>
+    ${holdStrip(id)}
+  </div>
+  <div class="subtabs" style="margin-top:12px">${[['meet','Follow-ups'],['holdings','Holdings'],['eco','Ecosystem'],['estate','Estate & Emergency'],['info','Profile']].map(([k, l]) => `<button class="subtab ${profileTab === k ? 'on' : ''}" onclick="setProfileTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="sheet-body">`;
+  h += ({ info:profInfo, holdings:profHoldings, eco:profEco, meet:profMeet, estate:profEstate })[profileTab](c);
+  h += `</div>`;
+  $('#sheetBody').innerHTML = h;
+}
+
+// ── Profile › Info ──
+let showNric = false;
+function profInfo(c){
+  const rows = [['Full name', c.name], ['DOB', c.dob ? fmtDs(c.dob) + (ageOn(c.dob) != null ? ` (${ageOn(c.dob)})` : '') : ''],
+    ['NRIC', c.nric ? `${esc(showNric ? c.nric : maskNric(c.nric))} <a href="#" style="color:var(--teal);font-size:11px" onclick="showNric=!showNric;SHEET.render();return false">${showNric ? 'hide' : 'show'}</a>` : '', true],
+    ['Gender', c.gender], ['Nationality', c.nationality], ['Marital status', c.marital], ['Occupation', c.occupation],
+    ['Mobile', c.mobile], ['Email', c.email], ['Home address', c.address], ['Area', c.area], ['Country', c.country],
+    ['Instagram', c.ig], ['Facebook', c.fb], ['LinkedIn', c.linkedin], ['Last contact', c.lastContact ? fmtDs(c.lastContact) : ''],
+    ['Next action', c.nextAction], ['Notes', c.notes]];
+  return `<div class="card"><div class="kv">${rows.map(([k, v, raw]) => `<div class="k">${k}</div><div class="v">${v ? (raw ? v : esc(v)) : '<span class="muted">—</span>'}</div>`).join('')}</div></div>
+    <button class="btn btn-block" onclick="editClient(${A(c.id)})">✎ Edit profile</button>`;
+}
+
+const CLIENT_FIELDS = [
+  { type:'section', label:'Personal' },
+  { k:'name', label:'Full name', req:true },
+  { type:'row', fields:[{ k:'dob', label:'Date of birth', type:'date' }, { k:'nric', label:'NRIC / Passport' }] },
+  { type:'row', fields:[{ k:'gender', label:'Gender', type:'select', options:['Male','Female'] }, { k:'marital', label:'Marital status', type:'select', options:['Single','Married','Divorced','Widowed'] }] },
+  { type:'row', fields:[{ k:'nationality', label:'Nationality', list:['Singaporean','Singapore PR','Malaysian','Chinese','Indian','Thai','Indonesian'] }, { k:'occupation', label:'Occupation' }] },
+  { type:'section', label:'Contact' },
+  { type:'row', fields:[{ k:'mobile', label:'Mobile', type:'tel' }, { k:'email', label:'Email', type:'email' }] },
+  { k:'address', label:'Home address', type:'textarea', ph:'Block, street, unit, postal code' },
+  { type:'row', fields:[{ k:'area', label:'Area / District' }, { k:'country', label:'Country', list:['Singapore','Malaysia','Thailand','Indonesia','China'] }] },
+  { type:'row', fields:[{ k:'ig', label:'Instagram' }, { k:'linkedin', label:'LinkedIn' }] },
+  { type:'section', label:'Notes' },
+  { k:'nextAction', label:'Next action' },
+  { k:'notes', label:'Notes', type:'textarea' },
+];
+function nextClientId(){ const m = DB.clients.map(c => parseInt(String(c.id).replace(/\D/g, ''), 10) || 0); return 'SC-' + String(Math.max(0, ...m) + 1).padStart(4, '0'); }
+function editClient(id){
+  const c = id ? clientById(id) : null;
+  openForm({ title: c ? 'Edit client' : 'New client', values: c || { country:'Singapore' }, fields: CLIENT_FIELDS,
+    onSave: v => { const rec = Object.assign({}, c || blankClient(), v, { id: c ? c.id : nextClientId() }); delete rec._placeholder; saveRec('clients', rec); if (!c) openClient(rec.id); toast(c ? 'Profile updated' : 'Client added'); },
+    onDelete: c && !c._placeholder ? () => { deleteRec('clients', c.id); closeSheet(); } : null });
+}
+
+// ── Profile › Holdings ──
+function policyCard(p){
+  const c = p._c, col = CAT_COLOR[c.category];
+  const status = c.inactive ? tag(p.status, '#6b8fa3') : c.fullyPaid ? tag('Fully paid', '#22c55e') : c.next ? tag('Next premium ' + fmtD(c.next), daysTo(c.next) <= 30 ? '#f59e0b' : '#6b8fa3') : '';
+  return `<div class="card tap" style="border-left:3px solid ${col}" onclick="editPolicy(${A(p.polId)})">
+    <div class="between"><div class="grow"><div class="bold small">${esc(p.product || 'Policy')}</div><div class="tiny muted">${esc(p.insurer)} · #${esc(p.polId)}</div></div>
+    <div style="text-align:right">${c.category !== 'Protection' ? `<div class="money small">${kfmt(c.aum)}</div><div class="tiny muted">${num(p.currentValue) ? 'current value' : 'paid in'}</div>` : `<div class="money small">SA ${kfmt(num(p.sa))}</div>`}</div></div>
+    <div class="tiny muted" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tag(c.category, col)} ${status}
+      <span>${money(num(p.ap))}/yr · ${esc(p.freq || '—')}</span><span>· since ${fmtD(c.inc)}</span>
+      ${c.cgDate && (c.cgPending || c.cgAchieved) ? tag((c.cgAchieved ? 'CG ✓ ' : 'CG ') + fmtD(c.cgDate), '#a78bfa') : ''}</div>
+    ${p.pnotes ? `<div class="tiny" style="margin-top:6px">${esc(p.pnotes)}</div>` : ''}
+  </div>`;
+}
+function fdCard(f){
+  const c = f._c, n = daysTo(c.mat);
+  return `<div class="card tap" style="border-left:3px solid ${CAT_COLOR.FD};${c.active ? '' : 'opacity:.55'}" onclick="editFD(${A(f.fdId)})">
+    <div class="between"><div><div class="bold small">${esc(f.bank || 'Fixed deposit')}</div><div class="tiny muted">${c.rate}% p.a. · ${esc(f.tenure || '?')} months · placed ${fmtDs(f.placement)}</div></div>
+    <div style="text-align:right"><div class="money small">${kfmt(c.principal)}</div><div class="tiny muted">→ ~${kfmt(c.maturityAmt)}</div></div></div>
+    <div class="tiny" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${c.active ? tag('Matures ' + fmtD(c.mat) + (n != null && n >= 0 ? ` · ${n}d` : ''), n != null && n <= 30 ? '#e76f51' : '#e9c46a') : tag(f.status, '#6b8fa3')}${f.notes ? `<span class="muted">${esc(f.notes)}</span>` : ''}</div>
+  </div>`;
+}
+function profHoldings(c){
+  const all = DB.policies.filter(p => p.clientId === c.id), fds = DB.fds.filter(f => f.clientId === c.id);
+  let h = `<div class="btn-row" style="margin-bottom:6px"><button class="btn btn-teal" onclick="editPolicy(null,${A(c.id)})">+ Policy / investment</button><button class="btn" onclick="editFD(null,${A(c.id)})">+ Fixed deposit</button></div>`;
+  CATS.forEach(cat => {
+    const list = all.filter(p => p._c.category === cat);
+    h += `<div class="sec-title"><span style="color:${CAT_COLOR[cat]}">${cat === 'Wealth' ? 'Wealth (insurance)' : cat}</span><span class="count">${list.length}</span></div>`;
+    h += list.length ? list.sort((a, b) => a._c.inactive - b._c.inactive).map(policyCard).join('') : `<div class="empty">None recorded.</div>`;
+  });
+  h += `<div class="sec-title"><span style="color:${CAT_COLOR.FD}">Fixed deposits</span><span class="count">${fds.length}</span></div>`;
+  h += fds.length ? fds.map(fdCard).join('') : `<div class="empty">None recorded.</div>`;
+  return h;
+}
+
+const INSURERS = ['Singlife','Income','FWD','Manulife','AIA','Prudential','Great Eastern','HSBC Life','Tokio Marine','China Taiping','Etiqa','iFAST','UOB Kay Hian','Other'];
+function editPolicy(polId, clientId){
+  const p = polId ? DB.policies.find(x => x.polId === polId) : null;
+  const cid = p ? p.clientId : clientId, c = clientById(cid);
+  const vals = p ? Object.assign({}, p, { category: p._c.category }) : { clientId: cid, status:'In Force', freq:'Yearly', insurer:'Singlife', category:'Wealth' };
+  openForm({ title: p ? 'Edit policy' : 'Add policy / investment — ' + (c ? c.name : ''), values: vals, fields: [
+    { k:'category', label:'Type', type:'chips', options: CATS, req:true },
+    { type:'row', fields:[{ k:'polId', label:'Policy / account no.', req:true }, { k:'insurer', label:'Insurer / provider', list: INSURERS }] },
+    { k:'product', label:'Product / plan name', req:true, list:[...new Set(DB.policies.map(x => x.product).filter(Boolean))] },
+    { type:'row', fields:[{ k:'inception', label:'Inception date', type:'date' }, { k:'status', label:'Status', type:'select', options:['In Force','Premium Paying','Paid Up','Lapsed','Surrendered','Matured','Claimed'] }] },
+    { type:'row', fields:[{ k:'freq', label:'Payment frequency', type:'select', options:['Yearly','Half-yearly','Quarterly','Monthly','Single'] }, { k:'maxPay', label:'Premium term (yrs)', ph:'e.g. 3, or Open', inputmode:'numeric' }] },
+    { type:'row', fields:[{ k:'ap', label:'Annual premium (SGD)', inputmode:'decimal', hint:'Single premium: the lump sum' }, { k:'sa', label:'Sum assured (SGD)', inputmode:'decimal' }] },
+    { k:'currentValue', label:'Current value (SGD) — optional', inputmode:'decimal', hint:'If filled, AUM uses this instead of premiums paid', showIf: v => v.category !== 'Protection' },
+    { type:'section', label:'Capital guarantee', showIf: v => v.category !== 'Protection' },
+    { type:'row', showIf: v => v.category !== 'Protection', fields:[{ k:'cgFlag', label:'Capital guaranteed?', type:'select', options:['Pending','Achieved','N/A'] }, { k:'cgDate', label:'CG date', type:'date', hint:'Blank = 3 yrs from inception' }] },
+    { k:'pnotes', label:'Notes', type:'textarea', ph:'Riders, beneficiaries, nominations…' },
+  ], onSave: v => {
+    if (!p && DB.policies.some(x => x.polId === v.polId.trim())) { toast('That policy number already exists'); return false; }
+    const cl = clientById(cid);
+    if (cl && cl._placeholder) saveRec('clients', Object.assign({}, cl));
+    const rec = Object.assign({}, p || {}, v, { polId: p ? p.polId : v.polId.trim(), clientId: cid, client: cl ? cl.name : (p && p.client) || '' });
+    saveRec('policies', rec); toast('Policy saved');
+  }, onDelete: p ? () => deleteRec('policies', p.polId) : null });
+}
+
+function editFD(fdId, clientId){
+  const f = fdId ? DB.fds.find(x => x.fdId === fdId) : null;
+  const cid = f ? f.clientId : clientId, c = clientById(cid);
+  openForm({ title: f ? 'Edit fixed deposit' : 'Add fixed deposit — ' + (c ? c.name : ''), values: f || { clientId: cid, status:'Active', placement: iso(TODAY()) }, fields: [
+    { type:'row', fields:[{ k:'bank', label:'Bank', req:true, list:['DBS','OCBC','UOB','CIMB','Maybank','HSBC','Standard Chartered','Citibank','RHB','Bank of China','ICBC','iFAST Global Bank','Hong Leong Finance','SBI'] }, { k:'principal', label:'Principal (SGD)', req:true, inputmode:'decimal' }] },
+    { type:'row', fields:[{ k:'rate', label:'Rate (% p.a.)', inputmode:'decimal' }, { k:'tenure', label:'Tenure (months)', inputmode:'numeric', live:true }] },
+    { type:'row', fields:[{ k:'placement', label:'Placement date', type:'date' }, { k:'maturity', label:'Maturity date', type:'date', hint: v => { const c2 = fdCalc(v); return v.maturity ? '' : c2.mat ? 'Auto: ' + fmtD(c2.mat) : 'Blank = placement + tenure'; } }] },
+    { type:'html', html: v => { const c2 = fdCalc(v); return c2.principal ? `<div class="prompt gold">Est. interest ${money(c2.interest)} → maturity amount ~<b>${money(c2.maturityAmt)}</b></div>` : ''; } },
+    { k:'status', label:'Status', type:'chips', options:['Active','Matured','Renewed','Withdrawn'] },
+    { k:'notes', label:'Notes', type:'textarea', ph:'Rollover instructions, what client plans to do at maturity…' },
+  ], onSave: v => {
+    const rec = Object.assign({}, f || {}, v, { fdId: f ? f.fdId : uid('FD'), clientId: cid, client: c ? c.name : '' });
+    if (!rec.maturity) { const m = fdCalc(rec).mat; if (m) rec.maturity = iso(m); }
+    saveRec('fds', rec); toast('FD saved');
+  }, onDelete: f ? () => deleteRec('fds', f.fdId) : null });
+}
+
+// ── Profile › Ecosystem ──
+const CIRCLES = [
+  { k:'Family',    r:46,  d:'Spouse, children, parents, siblings', rel:['Spouse','Son','Daughter','Father','Mother','Brother','Sister','In-law','Grandparent','Grandchild'] },
+  { k:'Business',  r:80,  d:'Business partners, employer, colleagues, company', rel:['Business partner','Employer','Colleague','Employee','Company','Supplier','Customer'] },
+  { k:'Community', r:112, d:'Close friends, church, clubs, alumni, NS mates', rel:['Close friend','Church','Club','Alumni','NS mate','Neighbour'] },
+  { k:'Advisors',  r:142, d:'Lawyer, accountant, banker, other advisers', rel:['Lawyer','Accountant','Banker','Other FA','Doctor','Trustee','Corp Sec'] },
+];
+const ECO_STATUS = { Client:'#2a9d8f', Prospect:'#f59e0b', Referred:'#a78bfa', 'Not yet':'#6b8fa3' };
+function ecoSVG(c, members){
+  const S = 310, C = S / 2;
+  let g = CIRCLES.map((ci, i) => `<circle cx="${C}" cy="${C}" r="${ci.r}" fill="none" stroke="#1e3448" stroke-width="${i === 3 ? 1 : 1.2}" ${i === 3 ? 'stroke-dasharray="3 4"' : ''}/><text x="${C}" y="${C - ci.r + 11}" text-anchor="middle" fill="#6b8fa3" font-size="8.5" letter-spacing="1">${ci.k.toUpperCase()}</text>`).join('');
+  CIRCLES.forEach((ci, ri) => {
+    const ms = members.filter(m => (m.circle || 'Community') === ci.k);
+    ms.forEach((m, i) => {
+      const ang = (-Math.PI / 2) + (ri * 0.55) + (2 * Math.PI * (i + 0.5) / Math.max(ms.length, 1));
+      const x = C + ci.r * Math.cos(ang), y = C + ci.r * Math.sin(ang), col = ECO_STATUS[m.status] || ECO_STATUS['Not yet'];
+      g += `<g style="cursor:pointer" onclick="editEco(${A(m.ecoId)})"><circle cx="${x}" cy="${y}" r="12" fill="#0d1f2d" stroke="${col}" stroke-width="2"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="${col}" font-size="9" font-weight="700">${esc(initials(m.name))}</text><title>${esc(m.name)} · ${esc(m.relationship)}</title></g>`;
+    });
+  });
+  g += `<circle cx="${C}" cy="${C}" r="19" fill="#2a9d8f"/><text x="${C}" y="${C + 4.5}" text-anchor="middle" fill="#04110f" font-size="12" font-weight="700">${esc(initials(c.name))}</text>`;
+  return `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:340px;display:block;margin:0 auto">${g}</svg>`;
+}
+function profEco(c){
+  const ms = DB.eco.filter(e => e.clientId === c.id);
+  let h = `<div class="card">${ecoSVG(c, ms)}
+    <div class="eco-legend">${Object.entries(ECO_STATUS).map(([k, v]) => `<span><span class="dot" style="background:${v}"></span>${k}</span>`).join('')}</div></div>
+    <div class="prompt">Who else does ${esc(c.name)} care about or consult before deciding? Each person here is a warm introduction waiting to happen.</div>
+    <button class="btn btn-teal btn-block" onclick="editEco(null,${A(c.id)})">+ Add person to ecosystem</button>`;
+  CIRCLES.forEach(ci => {
+    const list = ms.filter(m => (m.circle || 'Community') === ci.k);
+    h += `<div class="sec-title"><span>${ci.k} <span style="text-transform:none;letter-spacing:0">· ${ci.d}</span></span><span class="count">${list.length}</span></div>`;
+    h += list.map(m => { const col = ECO_STATUS[m.status] || ECO_STATUS['Not yet']; const linked = m.linkedId && clientById(m.linkedId);
+      return `<div class="card tap list-item" style="padding:10px 12px" onclick="editEco(${A(m.ecoId)})">
+      <div class="avatar" style="width:32px;height:32px;font-size:11px;color:${col};border-color:${col}">${esc(initials(m.name))}</div>
+      <div class="grow"><div class="bold small">${esc(m.name)} <span class="muted" style="font-weight:400">· ${esc(m.relationship)}</span></div>
+      <div class="tiny muted">${[m.role, m.dob ? '🎂 ' + fmtDs(m.dob) : '', m.notes].filter(Boolean).map(esc).join(' · ')}</div></div>
+      ${linked ? `<button class="btn btn-sm" onclick="event.stopPropagation();openClient(${A(m.linkedId)})">Profile ›</button>` : tag(m.status || 'Not yet', col)}</div>`; }).join('') || `<div class="empty">—</div>`;
+  });
+  return h;
+}
+function editEco(ecoId, clientId){
+  const m = ecoId ? DB.eco.find(x => x.ecoId === ecoId) : null;
+  const cid = m ? m.clientId : clientId;
+  openForm({ title: m ? 'Edit ecosystem member' : 'Add to ecosystem', values: m || { clientId: cid, circle:'Family', status:'Not yet' }, fields: [
+    { k:'name', label:'Name', req:true },
+    { k:'circle', label:'Circle', type:'chips', options: CIRCLES.map(x => x.k), req:true },
+    { k:'relationship', label:'Relationship', list: [], type:'chips', options: v => (CIRCLES.find(x => x.k === v.circle) || CIRCLES[0]).rel.concat(['Other']) },
+    { k:'role', label:'Role / influence', ph:'e.g. decision maker, holds the purse, trusted voice', list:['Decision maker','Influencer','Dependant','Beneficiary','Gatekeeper','Referral source'] },
+    { k:'status', label:'Relationship with me', type:'chips', options: Object.keys(ECO_STATUS) },
+    { k:'linkedId', label:'Linked client profile (if a client)', type:'select', showIf: v => v.status === 'Client', options: () => DB.clients.filter(x => x.id !== cid).map(x => x.id + ' · ' + x.name), hint:'Pick to jump between profiles' },
+    { k:'dob', label:'Birthday (shows in Follow-ups)', type:'date' },
+    { k:'notes', label:'Notes', type:'textarea' },
+  ], onSave: v => { const rec = Object.assign({}, m || {}, v, { ecoId: m ? m.ecoId : uid('EC'), clientId: cid }); rec.linkedId = String(rec.linkedId || '').split(' · ')[0]; saveRec('eco', rec); toast('Ecosystem updated'); },
+    onDelete: m ? () => deleteRec('eco', m.ecoId) : null });
+}
+
+// ── Profile › Estate & Emergency ──
+const ESTATE_ITEMS = [
+  { k:'Will', full:'Will', d:'Distribution of assets, executor & guardians named' },
+  { k:'LPA', full:'Lasting Power of Attorney', d:'Donees for personal welfare and property & affairs' },
+  { k:'AMD', full:'Advance Medical Directive', d:'No extraordinary life-sustaining treatment if terminally ill' },
+  { k:'ACP', full:'Advance Care Planning', d:'Care preferences & nominated healthcare spokesperson' },
+  { k:'Emergency', full:'Emergency instructions', d:'Emergency contacts, where documents are kept, CPF/insurance nominations' },
+];
+const ESTATE_STATUS = { 'Not discussed':'#6b8fa3', 'Discussed':'#60a5fa', 'In progress':'#f59e0b', 'Done':'#22c55e', 'Declined':'#e76f51' };
+function profEstate(c){
+  return ESTATE_ITEMS.map(it => {
+    const e = DB.estate.find(x => x.clientId === c.id && x.item === it.k) || {};
+    const st = e.status || 'Not discussed', col = ESTATE_STATUS[st] || '#6b8fa3';
+    return `<div class="card tap" style="border-left:3px solid ${col}" onclick="editEstate(${A(c.id)},${A(it.k)})">
+      <div class="between"><div><div class="bold">${it.k} <span class="muted tiny" style="font-weight:400">${it.full}</span></div><div class="tiny muted">${it.d}</div></div>${tag(st, col)}</div>
+      ${e.clientSaid ? `<div class="small" style="margin-top:8px"><span class="muted tiny">CLIENT MENTIONED</span><br>${esc(e.clientSaid)}</div>` : ''}
+      ${e.iDid ? `<div class="small" style="margin-top:6px"><span class="muted tiny">WHAT I'VE DONE</span><br>${esc(e.iDid)}</div>` : ''}
+      ${e.updated ? `<div class="tiny muted" style="margin-top:6px">Updated ${fmtDs(e.updated)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function editEstate(cid, item){
+  const it = ESTATE_ITEMS.find(x => x.k === item), c = clientById(cid);
+  const e = DB.estate.find(x => x.clientId === cid && x.item === item);
+  openForm({ title: `${it.full} — ${c.name}`, values: e || { status:'Not discussed' }, fields: [
+    { type:'prompt', html: esc(it.d) },
+    { k:'status', label:'Status', type:'chips', options: Object.keys(ESTATE_STATUS) },
+    { k:'clientSaid', label:'What client mentioned', type:'textarea', ph:'e.g. Has a will from 2015, wants to update after 2nd child…' },
+    { k:'iDid', label:'What I have done', type:'textarea', ph:'e.g. Referred to lawyer Edward, shared LPA form, reviewed nominations…' },
+    { k:'notes', label:'Other notes', type:'textarea' },
+  ], onSave: v => { saveRec('estate', Object.assign({}, e || {}, v, { estId: e ? e.estId : `${cid}-${item.toUpperCase()}`, clientId: cid, client: c.name, item, updated: iso(TODAY()) })); toast(item + ' updated'); } });
+}
+</script>
+<script>
+// ═════════════════════════ APPOINTMENTS & FOLLOW-UP LOG ════════════════════
+const ENGAGEMENT = ['Wedding','Birthday','Funeral','Baby shower','Get well soon','Keeping relationship','Coffee','Meal','Drinking','Mooncake','Festive visit','Other'];
+const COMMERCIAL = ['Policy review','New plan / proposal','Fact-find','Servicing','Claims','CG / maturity review','FD maturity','Estate planning','Signing','Other'];
+const COLLAB_FORMATS = ['Joint seminar / talk','Referral exchange','Co-advise a client case','Content collaboration','Fee / revenue share','Intro to their network','Exploratory','Other'];
+const REFERRAL_Q = 'I have added value to you — is there anyone you think can benefit from what I have shared with you or done for you?';
+
+function apptTimeline(pid){
+  const appts = DB.appts.filter(a => a.personId === pid).map(a => ({ d: pd(a.date), a }));
+  const notes = DB.interactions.filter(i => i.personId === pid).map(i => ({ d: pd(i.date || i.ts), n: i }));
+  return appts.concat(notes).sort((x, y) => (y.d || 0) - (x.d || 0));
+}
+function apptCard(a){
+  const d = pd(a.date), up = /plann|tentat/i.test(a.status);
+  const col = /cancel/i.test(a.status) ? '#6b8fa3' : up ? (a.status === 'Tentative' ? '#f59e0b' : '#2a9d8f') : '#22c55e';
+  return `<div class="timeline-item" style="--k:${col}">
+    <div class="card tap" style="margin-bottom:0" onclick="editAppt(${A(a.apId)})">
+      <div class="between"><div class="bold small">${d ? DOW[d.getDay()].slice(0, 3) + ', ' + fmtD(d) : '—'}${a.time ? ' · ' + esc(a.time) : ''}</div>${tag(a.status || 'Planned', col)}</div>
+      <div class="tiny muted" style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${a.mode ? tag(a.mode, '#60a5fa') : ''}${a.apptClass ? tag(a.apptClass, a.apptClass === 'Commercial' ? '#a78bfa' : a.apptClass === 'Collaboration' ? '#e9c46a' : '#f4a261') : ''}${a.apptType ? `<span>${esc(a.apptType)}</span>` : ''}${a.location ? `<span>· 📍 ${esc(a.location)}</span>` : ''}</div>
+      ${a.agenda ? `<div class="small" style="margin-top:6px"><span class="muted tiny">AGENDA</span> ${esc(a.agenda)}</div>` : ''}
+      ${a.outcome ? `<div class="small" style="margin-top:4px"><span class="muted tiny">OUTCOME</span> ${esc(a.outcome)}</div>` : ''}
+      ${a.valueCreated ? `<div class="small" style="margin-top:4px"><span class="muted tiny">VALUE CREATED</span> ${esc(a.valueCreated)}</div>` : ''}
+      ${a.collabFormat ? `<div class="small" style="margin-top:4px"><span class="muted tiny">FORMAT</span> ${esc(a.collabFormat)}</div>` : ''}
+      ${a.referrals ? `<div class="small" style="margin-top:4px"><span class="muted tiny">REFERRALS</span> ${esc(a.referrals)}</div>` : ''}
+      ${a.nextDate ? `<div class="tiny" style="margin-top:6px;color:var(--teal)">→ Next: ${fmtDs(a.nextDate)}${a.nextAgenda ? ' — ' + esc(a.nextAgenda) : ''}</div>` : ''}
+      ${a.calEventId ? `<div class="tiny muted" style="margin-top:4px">📅 On Google Calendar</div>` : ''}
+    </div></div>`;
+}
+function noteCard(n){
+  return `<div class="timeline-item" style="--k:#6b8fa3"><div class="tiny muted">${fmtDs(n.date || n.ts)} · ${esc(n.itype || 'Note')}</div><div class="small" style="margin-top:2px">${esc(n.notes)}</div></div>`;
+}
+function profMeet(c){
+  const tl = apptTimeline(c.id);
+  const upcoming = tl.filter(x => x.a && /plann|tentat/i.test(x.a.status)).reverse();
+  const past = tl.filter(x => !(x.a && /plann|tentat/i.test(x.a.status)));
+  const lt = CALC.lastTouch[c.id];
+  return `<div class="between small" style="margin-bottom:10px"><span class="muted">Last touchpoint</span><b>${lt ? fmtD(lt) + ` (${-daysTo(lt)}d ago)` : 'none logged'}</b></div>
+    <div class="btn-row" style="margin-bottom:6px"><button class="btn btn-teal grow" onclick="newAppt(${A(c.id)},'Client')">+ New appointment</button><button class="btn grow" onclick="quickNote(${A(c.id)},'Client')">📝 Quick note</button></div>
+    <div class="sec-title"><span>Upcoming</span><span class="count">${upcoming.length}</span></div>
+    ${upcoming.map(x => apptCard(x.a)).join('') || '<div class="empty">Nothing planned — set the next touchpoint.</div>'}
+    <div class="sec-title"><span>History</span><span class="count">${past.length}</span></div>
+    ${past.map(x => x.a ? apptCard(x.a) : noteCard(x.n)).join('') || '<div class="empty">No meetings logged yet.</div>'}`;
+}
+
+function personOf(pid, ptype){ return ptype === 'Collab' ? collabById(pid) : clientById(pid); }
+function newAppt(pid, ptype){ editAppt(null, pid, ptype); }
+
+function apptFields(ptype, pid){
+  const isCollab = ptype === 'Collab';
+  const p = personOf(pid, ptype) || {};
+  const first = String(p.name || '');
+  const done = v => /done/i.test(v.status);
+  const f = [];
+  if (!isCollab) f.push({ type:'html', html: () => `<div class="small muted" style="margin-bottom:4px">Holdings with you</div>${holdStrip(pid)}<div style="height:10px"></div>` });
+  f.push(
+    { type:'section', label:'When & where' },
+    { k:'mode', label:'Mode', type:'chips', options:['F2F','Online'], req:true },
+    { type:'row', fields:[{ k:'date', label:'Date', type:'date', req:true, hint: v => { const d = pd(v.date); return d ? `<b style="color:var(--teal)">${DOW[d.getDay()]}</b>` : ''; } }, { k:'time', label:'Time', type:'time' }] },
+    { k:'location', label:'Address', type:'textarea', ph:'Café / office / home address', showIf: v => v.mode === 'F2F', req:true },
+    { k:'location', label:'Platform / link', ph:'Zoom, Google Meet, WhatsApp video…', showIf: v => v.mode === 'Online' },
+    { k:'duration', label:'Duration (min)', type:'select', options:['30','45','60','90','120','180'] },
+    { type:'section', label: isCollab ? 'Current appointment' : 'Purpose' },
+  );
+  if (isCollab) {
+    f.push({ k:'agenda', label:'Current appointment agenda', type:'textarea', req:true, ph:'What do you want to explore with them this time?', suggest:['Understand their client base','Explore joint seminar','Referral exchange terms','Discuss a client case','Catch-up'] });
+  } else {
+    f.push(
+      { k:'apptClass', label:'Type of appointment', type:'chips', options:['Engagement','Commercial'], req:true },
+      { k:'apptType', label: '', type:'chips', options: v => v.apptClass === 'Commercial' ? COMMERCIAL : v.apptClass === 'Engagement' ? ENGAGEMENT : [], showIf: v => !!v.apptClass },
+      { type:'prompt', html: v => v.apptClass === 'Engagement' ? `Even if it's “just a coffee” — what's the purpose? Warming up the connection, checking on family, celebrating a milestone?` : `What decision or next step do you want ${esc(first)} to leave with?` },
+      { k:'agenda', label:'Agenda', type:'textarea', req:true, ph:'1–2 lines is enough',
+        suggest:['Warm up connection','Check on family','Update on their work','Policy review','CG / maturity next steps','Estate planning (Will/LPA)','Ask for referral','Share market update'] },
+    );
+  }
+  f.push(
+    { k:'status', label:'Status', type:'chips', options:['Planned','Tentative','Done','Cancelled'], req:true },
+    { type:'section', label:'After the meeting', showIf: done },
+    { k:'outcome', label:'Notes / outcome', type:'textarea', showIf: done, ph:'What happened, what they shared, any concerns…' },
+  );
+  if (isCollab) f.push(
+    { k:'valueCreated', label:'Value created', type:'textarea', showIf: done, ph:'Intro made, client case solved, content co-created…' },
+    { k:'collabFormat', label:'Collab structure / format', type:'chips', options: COLLAB_FORMATS, showIf: done },
+  );
+  f.push(
+    { type:'prompt', showIf: done, html: `<b>Ask:</b> <q>When shall we meet next?</q> — lock a tentative date before you leave.` },
+    { k:'nextQ', label:'I asked about the next appointment', type:'check', showIf: done },
+    { type:'row', showIf: done, fields:[{ k:'nextDate', label:'Tentative next date', type:'date' }, { k:'nextAgenda', label:'Next agenda', ph: isCollab ? 'e.g. finalise seminar date' : 'e.g. review CG options' }] },
+  );
+  if (!isCollab) f.push(
+    { type:'prompt', tone:'gold', showIf: done, html: `<b>Referral ask:</b> <q>${REFERRAL_Q}</q>` },
+    { k:'refAsked', label:'I asked for referrals', type:'check', showIf: done },
+    { k:'referrals', label:'Names referred (comma-separated)', showIf: v => done(v) && v.refAsked === 'Yes', hint:'Each name is added to their Ecosystem as “Referred”' },
+  );
+  f.push({ type:'section', label:'Calendar' }, { k:'cal', label:'Add / update on Google Calendar', type:'check' });
+  return f;
+}
+
+function editAppt(apId, pid, ptype){
+  const a = apId ? DB.appts.find(x => x.apId === apId) : null;
+  pid = a ? a.personId : pid; ptype = a ? (a.personType || 'Client') : ptype;
+  const p = personOf(pid, ptype); if (!p) { toast('Person not found'); return; }
+  const vals = a ? Object.assign({}, a, { cal: a.calEventId ? 'Yes' : '' })
+    : { mode:'F2F', date: iso(TODAY()), status:'Planned', duration:'60', cal:'Yes', apptClass: ptype === 'Collab' ? 'Collaboration' : '' };
+  openForm({ title: (a ? '' : 'New ') + (ptype === 'Collab' ? 'Collab appointment' : 'Appointment') + ' — ' + p.name, values: vals, fields: apptFields(ptype, pid),
+    onChange: (k, v) => {
+      if (k === 'date' && !a) { const d = pd(v.date); if (d && d < TODAY() && v.status === 'Planned') v.status = 'Done'; if (d && d >= TODAY() && v.status === 'Done') v.status = 'Planned'; }
+      if (k === 'apptClass') v.apptType = '';
+      if (k === 'status' && /done/i.test(v.status) && pd(v.date) > TODAY()) v.date = iso(TODAY());
+    },
+    onSave: v => saveAppt(a, v, pid, ptype),
+    onDelete: a ? () => deleteRec('appts', a.apId, a.calEventId ? { calendar:{ eventId:a.calEventId } } : null) : null });
+}
+
+function calPayload(rec, p, ptype){
+  const lines = [
+    rec.apptClass ? `${rec.apptClass}${rec.apptType ? ' · ' + rec.apptType : ''}` : '',
+    rec.agenda ? 'Agenda: ' + rec.agenda : '',
+    ptype === 'Client' ? `AUM ${money(aumOf(p.id))} · ${tierOf(p.id)}` : (p.company ? p.company + ' · ' + p.type : p.type || ''),
+    'Logged via Sil Network V2.0',
+  ].filter(Boolean);
+  return { title: `${rec.status === 'Tentative' ? '(Tentative) ' : ''}${ptype === 'Collab' ? 'Collab' : 'Mtg'}: ${p.name}${rec.apptType ? ' — ' + rec.apptType : ''}`,
+    date: rec.date, time: rec.time || '', duration: +rec.duration || 60, location: rec.location || '', description: lines.join('\n'),
+    eventId: rec.calEventId || '', cancel: /cancel/i.test(rec.status) };
+}
+
+function saveAppt(a, v, pid, ptype){
+  const p = personOf(pid, ptype);
+  const d = pd(v.date);
+  const rec = Object.assign({}, a || {}, v, { apId: a ? a.apId : uid('AP'), personId: pid, personName: p.name, personType: ptype,
+    day: d ? DOW[d.getDay()] : '', created: a ? a.created : nowStamp() });
+  if (ptype === 'Collab') rec.apptClass = 'Collaboration';
+  if (rec.mode !== 'F2F' && rec.mode !== 'Online') rec.mode = 'F2F';
+  const wantCal = v.cal === 'Yes'; delete rec.cal;
+  const extra = (wantCal || rec.calEventId) ? { calendar: calPayload(rec, p, ptype) } : null;
+  if (extra && !wantCal) extra.calendar.cancel = true;           // unticked → remove from calendar
+  const done = /done/i.test(rec.status);
+
+  // Tentative next appointment
+  if (done && rec.nextDate) {
+    let nxt = rec.nextApId && DB.appts.find(x => x.apId === rec.nextApId);
+    const nrec = Object.assign({}, nxt || { apId: uid('AP'), status:'Tentative', mode: rec.mode, duration: rec.duration || '60', created: nowStamp() },
+      { personId: pid, personName: p.name, personType: ptype, date: rec.nextDate, day: DOW[pd(rec.nextDate).getDay()], agenda: rec.nextAgenda || (nxt && nxt.agenda) || '',
+        apptClass: ptype === 'Collab' ? 'Collaboration' : (nxt && nxt.apptClass) || '' });
+    rec.nextApId = nrec.apId;
+    saveRec('appts', nrec, (wantCal || nrec.calEventId) ? { calendar: calPayload(nrec, p, ptype) } : null);
+  }
+  saveRec('appts', rec, extra);
+
+  if (done) {
+    // update last contact on the person
+    if (ptype === 'Client') { if (!p.lastContact || pd(p.lastContact) < d) saveRec('clients', Object.assign({}, p, { lastContact: rec.date, nextAction: rec.nextAgenda || p.nextAction })); }
+    else { if (!p.lastTouch || pd(p.lastTouch) < d) saveRec('collabs', Object.assign({}, p, { lastTouch: rec.date, action: rec.nextAgenda || p.action })); }
+    // referrals → ecosystem
+    if (ptype === 'Client' && rec.refAsked === 'Yes' && rec.referrals && (!a || a.referrals !== rec.referrals)) {
+      const before = a && a.referrals ? a.referrals.split(',').map(s => s.trim().toLowerCase()) : [];
+      rec.referrals.split(',').map(s => s.trim()).filter(s => s && !before.includes(s.toLowerCase())).forEach(name => {
+        if (!DB.eco.some(e => e.clientId === pid && e.name.toLowerCase() === name.toLowerCase()))
+          saveRec('eco', { ecoId: uid('EC'), clientId: pid, name, relationship:'Other', circle:'Community', status:'Referred', role:'Referral source', dob:'', linkedId:'', notes:`Referred on ${fmtD(d)}` });
+      });
+    }
+  }
+  toast(wantCal && !CFG.demo ? 'Saved · syncing to Google Calendar' : 'Appointment saved');
+}
+
+function quickNote(pid, ptype){
+  const p = personOf(pid, ptype);
+  openForm({ title:'Quick note — ' + p.name, values:{ itype:'Note', date: iso(TODAY()) }, fields:[
+    { k:'itype', label:'Type', type:'chips', options:['Note','Call','WhatsApp','Email','Follow-up'] },
+    { k:'date', label:'Date', type:'date' },
+    { k:'notes', label:'Note', type:'textarea', req:true },
+  ], onSave: v => { saveRec('interactions', { ts: nowStamp() + '.' + Math.random().toString(36).slice(2, 5), date: v.date, personId: pid, personName: p.name, personType: ptype, itype: v.itype, direction:'Outbound', notes: v.notes, nextFu:'', nextAction:'' }); toast('Note saved'); } });
+}
+
+// ═════════════════════════ TAB 4 — COLLAB ═════════════════════════════════
+const COLLAB_TYPES = ['Banker','Lawyer','Corp Sec','Investment Broker','RES','Developer','Accountant','Trustee','Other'];
+const TYPE_COLOR = { Banker:'#2a9d8f', Lawyer:'#a78bfa', 'Corp Sec':'#60a5fa', 'Investment Broker':'#e9c46a', RES:'#f4a261', Developer:'#e76f51', Accountant:'#f59e0b', Trustee:'#22c55e' };
+let collabQ = '', collabType = 'All';
+function renderCollab(){
+  const types = ['All', ...new Set(COLLAB_TYPES.concat(DB.collabs.map(c => c.type).filter(Boolean)))];
+  const cnt = {}; DB.collabs.forEach(c => cnt[c.type] = (cnt[c.type] || 0) + 1);
+  const q = collabQ.toLowerCase();
+  const list = DB.collabs.filter(c => (collabType === 'All' || c.type === collabType) && (!q || [c.name, c.company, c.type, c.origin, c.residency, c.loc, c.areas, c.summary].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (CALC.lastTouch[b.id] || 0) - (CALC.lastTouch[a.id] || 0));
+  const tab = $('#tab-collab');
+  if (!tab.dataset.built) {
+    tab.innerHTML = `<div class="row" style="margin-bottom:10px"><input class="search grow" style="margin:0" placeholder="Search name, company, country, area…" oninput="collabQ=this.value;renderCollab()"/><button class="btn btn-teal" onclick="editCollab()">+ Collab</button></div><div id="collabChips"></div><div id="collabList"></div>`;
+    tab.dataset.built = 1;
+  }
+  $('#collabChips').innerHTML = `<div class="chips">${types.filter(t => t === 'All' || cnt[t] || COLLAB_TYPES.includes(t)).map(t => `<button class="chip ${collabType === t ? 'on' : ''}" onclick="collabType=${A(t)};renderCollab()">${esc(t)}${t !== 'All' && cnt[t] ? `<span class="n">${cnt[t]}</span>` : ''}</button>`).join('')}</div>`;
+  $('#collabList').innerHTML = list.map(c => {
+    const col = TYPE_COLOR[c.type] || '#6b8fa3', lt = CALC.lastTouch[c.id];
+    const next = DB.appts.filter(a => a.personId === c.id && /plann|tentat/i.test(a.status)).sort((x, y) => pd(x.date) - pd(y.date))[0];
+    return `<div class="card tap" onclick="openCollab(${A(c.id)})">
+      <div class="list-item"><div class="avatar" style="color:${col};border-color:${col}">${esc(initials(c.name))}</div>
+      <div class="grow"><div class="between"><div class="bold ellipsis">${esc(c.name)}</div>${tag(c.type || '—', col)}</div>
+      <div class="tiny muted ellipsis" style="margin-top:2px">${[c.company, [c.origin, c.residency].filter(Boolean).join(' → ') || c.loc].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+      ${c.areas || c.summary ? `<div class="small" style="margin-top:8px">${esc(c.areas || c.summary)}</div>` : ''}
+      <div class="between tiny muted" style="margin-top:8px;align-items:center"><span>${next ? `📅 ${fmtDs(next.date)} ${next.status === 'Tentative' ? '(tentative)' : ''}` : lt ? 'Last met ' + fmtD(lt) : 'Not met yet'}</span>
+      <button class="btn btn-sm btn-teal" onclick="event.stopPropagation();newAppt(${A(c.id)},'Collab')">Appointment made</button></div>
+    </div>`;
+  }).join('') || '<div class="empty">No collaborators match.</div>';
+}
+function openCollab(id){ if (!collabById(id)) { toast('Not found'); return; } openSheet({ type:'collab', id, render: () => renderCollabProfile(id) }); }
+function renderCollabProfile(id){
+  const c = collabById(id); if (!c) { closeSheet(); return; }
+  const col = TYPE_COLOR[c.type] || '#6b8fa3', tl = apptTimeline(id);
+  $('#sheetTitle').textContent = c.name;
+  $('#sheetActions').innerHTML = `<button class="btn btn-sm" onclick="editCollab(${A(id)})">✎ Edit</button>`;
+  const ph = phoneDigits(c.phone);
+  $('#sheetBody').innerHTML = `<div class="sheet-body">
+    <div class="row"><div class="avatar" style="width:52px;height:52px;font-size:17px;color:${col};border-color:${col}">${esc(initials(c.name))}</div>
+      <div class="grow"><div class="bold" style="font-size:17px">${esc(c.name)}</div><div class="tiny muted" style="margin-top:3px">${tag(c.type || '—', col)} ${esc(c.company || '')}</div></div></div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn btn-teal" onclick="newAppt(${A(id)},'Collab')">Appointment made</button>
+      ${ph ? `<a class="btn" href="https://wa.me/${ph}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}<button class="btn" onclick="quickNote(${A(id)},'Collab')">📝 Note</button></div>
+    <div class="card" style="margin-top:12px"><div class="kv">
+      ${[['Classification', c.type], ['Company', c.company], ['Country of origin', c.origin], ['Residency', c.residency], ['Location', c.loc], ['Phone', c.phone], ['Email', c.email], ['First met', c.met ? fmtDs(c.met) : ''], ['Next action', c.action], ['Notes', c.notes]]
+        .map(([k, v]) => `<div class="k">${k}</div><div class="v">${v ? esc(v) : '<span class="muted">—</span>'}</div>`).join('')}</div></div>
+    <div class="sec-title"><span>Areas of collaboration</span><a href="#" style="color:var(--teal);text-transform:none;letter-spacing:0" onclick="editCollab(${A(id)});return false">edit</a></div>
+    <div class="card small" style="line-height:1.55">${esc(c.areas || c.summary || '—')}</div>
+    <div class="sec-title"><span>Appointments & value created</span><span class="count">${tl.length}</span></div>
+    ${tl.map(x => x.a ? apptCard(x.a) : noteCard(x.n)).join('') || '<div class="empty">No appointments yet — tap “Appointment made”.</div>'}
+  </div>`;
+}
+function nextCollabId(){ const m = DB.collabs.map(c => parseInt(String(c.id).replace(/\D/g, ''), 10) || 0); return 'CO-' + String(Math.max(0, ...m) + 1).padStart(3, '0'); }
+function editCollab(id){
+  const c = id ? collabById(id) : null;
+  openForm({ title: c ? 'Edit collaborator' : 'New collaborator', values: c || { met: iso(TODAY()) }, fields:[
+    { k:'name', label:'Name', req:true },
+    { k:'type', label:'Classification', type:'chips', options: [...new Set(COLLAB_TYPES.concat(c && c.type ? [c.type] : []))], req:true },
+    { k:'company', label:'Company / firm' },
+    { type:'row', fields:[{ k:'origin', label:'Country of origin', list:['Singapore','Malaysia','Thailand','China','Hong Kong','Taiwan','Indonesia','India','UK','Australia'] }, { k:'residency', label:'Residency', list:['Singapore','Thailand','Malaysia','Hong Kong','China','Indonesia','Dubai','UK'] }] },
+    { type:'row', fields:[{ k:'phone', label:'Phone', type:'tel' }, { k:'email', label:'Email', type:'email' }] },
+    { type:'row', fields:[{ k:'loc', label:'City / location' }, { k:'met', label:'First met', type:'date' }] },
+    { k:'areas', label:'Areas of collaboration', type:'textarea', ph:'Where can we create value together?', suggest:['Estate planning referrals','Joint seminar','Mortgage clients','Business owner clients','HNW legacy','Cross-border (TH/SG)','Corporate insurance'] },
+    { k:'action', label:'Next action' },
+    { k:'notes', label:'Notes', type:'textarea' },
+  ], onSave: v => { const rec = Object.assign({}, c || {}, v, { id: c ? c.id : nextCollabId() }); saveRec('collabs', rec); if (!c) openCollab(rec.id); toast('Collaborator saved'); },
+    onDelete: c ? () => { deleteRec('collabs', c.id); closeSheet(); } : null });
+}
+</script>
+<script>
+// ═════════════════════════ SETTINGS / EXPORT ═════════════════════════════
+function openSettings(){
+  openForm({ title:'Settings — V2.0', saveLabel:'Save & sync', values:{ url: CFG.url, key: CFG.key, c1: String(CFG.c1), c2: String(CFG.c2), includeFD: CFG.includeFD ? 'Yes' : '', demo: CFG.demo ? 'Yes' : '' }, fields:[
+    { type:'section', label:'Google Sheet connection' },
+    { k:'url', label:'Apps Script Web App URL', ph:'https://script.google.com/macros/s/…/exec', hint:'From Deploy → Web app in your V2 Apps Script' },
+    { k:'key', label:'Passcode', type:'password', hint:'Same as PASSCODE in the script. Stored only on this device.' },
+    { k:'demo', label:'Demo mode (sample data, no saving)', type:'check' },
+    { type:'section', label:'Client tiers (AUM, SGD)' },
+    { type:'row', fields:[{ k:'c1', label:'C1 from', inputmode:'numeric' }, { k:'c2', label:'C2 from', inputmode:'numeric', hint:'Below this = C3' }] },
+    { k:'includeFD', label:'Count active fixed deposits in AUM', type:'check' },
+    { type:'section', label:'Data' },
+    { type:'html', html: () => `<div class="btn-row"><button class="btn" onclick="exportXlsx()">⬇ Download Excel (.xlsx)</button><button class="btn" onclick="retryQueue()">⤴ Retry unsaved (${QUEUE.length})</button><button class="btn btn-red" onclick="resetLocal()">Clear this device</button></div>
+      <div class="tiny muted" style="margin-top:8px">Last sync: ${lastSync ? new Date(lastSync).toLocaleString('en-SG') : 'never'} · ${DB.clients.length} clients · ${DB.policies.length} policies · ${DB.fds.length} FDs · ${DB.appts.length} appointments</div>` },
+  ], onSave: v => {
+    const wasDemo = CFG.demo;
+    Object.assign(CFG, { url: v.url.trim(), key: v.key.trim(), c1: num(v.c1) || 200000, c2: num(v.c2) || 100000, includeFD: v.includeFD === 'Yes', demo: v.demo === 'Yes' });
+    if (CFG.c2 >= CFG.c1) { toast('C2 threshold must be below C1'); return false; }
+    store('sil2_cfg', CFG);
+    if (CFG.demo) { loadDemo(); }
+    else { if (wasDemo) { DB = emptyDB(); const c = load('sil2_cache', null); if (c) Object.assign(DB, c); } recalc(); renderAll(); pull(true); }
+  } });
+}
+function retryQueue(){ flush(); closeForm(); }
+function resetLocal(){ if (!confirm('Clear cached data, unsaved changes and settings on this device? Your Google Sheet is not affected.')) return; ['sil2_cfg','sil2_queue','sil2_done','sil2_cache','sil2_lastsync'].forEach(k => localStorage.removeItem(k)); location.reload(); }
+
+function exportXlsx(){
+  const go = () => {
+    const wb = XLSX.utils.book_new();
+    const extra = { clients: c => ({ 'C-Tier': tierOf(c.id), 'AUM (calc)': Math.round(aumOf(c.id)) }) };
+    Object.keys(MAP).forEach(t => {
+      const rows = DB[t].map(r => { const o = {}; MAP[t].f.forEach(([k, h]) => o[h] = r[k] ?? ''); return Object.assign(o, extra[t] ? extra[t](r) : {}); });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), MAP[t].sheet);
+    });
+    XLSX.writeFile(wb, `Sil_Network_V2_${iso(TODAY())}.xlsx`);
+  };
+  if (window.XLSX) return go();
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload = go; s.onerror = () => toast('Could not load Excel exporter'); document.head.appendChild(s);
+}
+
+// ═════════════════════════ DEMO DATA ═════════════════════════════════════
+function loadDemo(){
+  const T = TODAY(), dd = (y, m, d) => iso(new Date(T.getFullYear() + y, T.getMonth() + m, T.getDate() + d));
+  const names = ['Tan Wei Ming','Lim Hui Min','Ong Kah Seng','Ng Siew Ling','Chua Boon Keat','Goh Pei Shan','Lee Jun Hao','Koh Mei Ling','Wong Kar Wai','Teo Shu Fen','Yeo Chee Kiat','Sim Ai Ling','Low Zhi Wei','Heng Li Ting'];
+  DB = emptyDB();
+  names.forEach((n, i) => DB.clients.push(Object.assign(blankClient(), { id:'SC-' + String(i + 1).padStart(4, '0'), name:n, dob: dd(-(30 + i * 2), (i * 5) % 12 - 5, i === 1 ? 3 : i === 4 ? 12 : i * 3), gender: i % 2 ? 'Female' : 'Male', nationality:'Singaporean', mobile:'9' + String(1234567 + i * 1111).slice(0, 7), email: n.split(' ')[0].toLowerCase() + '@example.com', address: `Blk ${100 + i} Example Ave ${i + 1}, #0${i % 9 + 1}-12`, area: ['Bishan','Tampines','Bukit Timah','Punggol','Clementi'][i % 5], country:'Singapore', nric: 'S' + (7000000 + i * 12345) + 'A', occupation: ['Business owner','Engineer','Doctor','Lawyer','Teacher','Banker','Designer'][i % 7], lastContact: i % 3 ? dd(0, -(i % 6), -i) : '' })));
+  const pol = (id, cid, prod, cat, inc, freq, ap, maxP, cg) => DB.policies.push({ polId:id, clientId:cid, client:'', insurer: prod.startsWith('FWD') ? 'FWD' : prod.startsWith('Manulife') ? 'Manulife' : 'Singlife', product:prod, category:cat, status:'In Force', inception:inc, freq, ap:String(ap), sa:String(ap * 2), maxPay:String(maxP), cgFlag:cg, cgDate:'', currentValue:'', pnotes:'' });
+  pol('90000001','SC-0001','Singlife Flexi Life Income II','Wealth', dd(-3, 0, 20), 'Yearly', 100000, 3, 'Pending');
+  pol('90000002','SC-0001','Singlife CareShield Standard','Protection', dd(-2, 1, 3), 'Yearly', 1200, 'Open', 'N/A');
+  pol('90000003','SC-0002','Singlife Flexi Life Income II','Wealth', dd(-3, 1, 5), 'Yearly', 60000, 3, 'Pending');
+  pol('90000004','SC-0003','Invest Flex Vantage (VS2)','Investment', dd(-1, 0, 25), 'Yearly', 24000, 'Open', 'N/A');
+  pol('90000005','SC-0004','Manulife InvestReady (III) 10Y Flexi 3','Wealth', dd(-1, -2, 0), 'Single', 150000, 1, 'N/A');
+  pol('90000006','SC-0005','FWD Invest Flexi Elite','Investment', dd(-2, 0, 45), 'Monthly', 6000, 'Open', 'N/A');
+  for (let i = 6; i <= 14; i++) pol('9000001' + i, 'SC-' + String(i).padStart(4, '0'), i % 3 ? 'Singlife Flexi Life Income II' : 'Invest Flex (VS1)', 'Wealth', dd(-1 - (i % 3), i % 12 - 6, i), 'Yearly', 8000 + i * 1500, 3, i % 3 ? 'Pending' : 'N/A');
+  DB.fds.push({ fdId:'FD-D1', clientId:'SC-0002', client:'', bank:'CIMB', principal:'200000', rate:'3.1', tenure:'12', placement: dd(-1, 0, 18), maturity:'', status:'Active', notes:'Wants to explore Singlife at maturity' });
+  DB.fds.push({ fdId:'FD-D2', clientId:'SC-0006', client:'', bank:'DBS', principal:'50000', rate:'2.8', tenure:'6', placement: dd(0, -6, 40), maturity:'', status:'Active', notes:'' });
+  DB.fds.forEach(f => f.maturity = iso(fdCalc(f).mat));
+  DB.appts.push({ apId:'AP-D1', personId:'SC-0001', personName:'Tan Wei Ming', personType:'Client', status:'Done', mode:'F2F', date: dd(0, 0, -20), day:'', time:'10:00', duration:'60', location:'Toast Box, Bishan', apptClass:'Engagement', apptType:'Coffee', agenda:'Warm up connection; check on family', outcome:'Son starting university next year, concerned about fees.', valueCreated:'', collabFormat:'', nextQ:'Yes', nextDate: dd(0, 0, 5), nextAgenda:'CG review', nextApId:'AP-D2', refAsked:'Yes', referrals:'Jason Tan', calEventId:'', created:'' });
+  DB.appts.push({ apId:'AP-D2', personId:'SC-0001', personName:'Tan Wei Ming', personType:'Client', status:'Tentative', mode:'F2F', date: dd(0, 0, 5), day:'', time:'', duration:'60', location:'', apptClass:'Commercial', apptType:'CG / maturity review', agenda:'CG review', outcome:'', calEventId:'', created:'' });
+  DB.appts.push({ apId:'AP-D3', personId:'CO-001', personName:'Edward Thiravej', personType:'Collab', status:'Planned', mode:'Online', date: dd(0, 0, 9), time:'15:00', duration:'45', location:'Zoom', apptClass:'Collaboration', agenda:'Joint legacy planning talk — format & date', calEventId:'', created:'' });
+  DB.eco.push({ ecoId:'EC-D1', clientId:'SC-0001', name:'Rachel Tan', relationship:'Spouse', circle:'Family', role:'Decision maker', status:'Prospect', linkedId:'', dob: dd(-44, 0, 14), notes:'' });
+  DB.eco.push({ ecoId:'EC-D2', clientId:'SC-0001', name:'Ethan Tan', relationship:'Son', circle:'Family', role:'Dependant', status:'Not yet', linkedId:'', dob:'', notes:'Uni 2027' });
+  DB.eco.push({ ecoId:'EC-D3', clientId:'SC-0001', name:'Lim Hui Min', relationship:'Business partner', circle:'Business', role:'Influencer', status:'Client', linkedId:'SC-0002', dob:'', notes:'' });
+  DB.eco.push({ ecoId:'EC-D4', clientId:'SC-0001', name:'Jason Tan', relationship:'Other', circle:'Community', role:'Referral source', status:'Referred', linkedId:'', dob:'', notes:'' });
+  DB.eco.push({ ecoId:'EC-D5', clientId:'SC-0001', name:'Edward Thiravej', relationship:'Lawyer', circle:'Advisors', role:'', status:'Not yet', linkedId:'', dob:'', notes:'' });
+  DB.estate.push({ estId:'SC-0001-WILL', clientId:'SC-0001', client:'Tan Wei Ming', item:'Will', status:'In progress', clientSaid:'Has a 2015 will, wants to update for son.', iDid:'Introduced to lawyer Edward.', updated: dd(0, 0, -20), notes:'' });
+  DB.estate.push({ estId:'SC-0002-LPA', clientId:'SC-0002', client:'Lim Hui Min', item:'LPA', status:'Done', clientSaid:'', iDid:'Helped with LPA Form 1.', updated: dd(0, -2, 0), notes:'' });
+  [['CO-001','Edward Thiravej','Lawyer','Thailand','Thailand','Bangkok','Thiravej Legal','International law; joint legacy planning talks for TH–SG families'],
+   ['CO-002','Grace Lim','Banker','Singapore','Singapore','Singapore','Example Private Bank','HNW referrals; FD-to-insurance conversations'],
+   ['CO-003','Marcus Ho','RES','Malaysia','Singapore','Singapore','Example Realty','Mortgage-protection referrals for new home buyers'],
+   ['CO-004','Priya Nair','Corp Sec','India','Singapore','Singapore','Example CorpSec','Business owner clients — keyman & buy-sell'],
+  ].forEach(([id, name, type, origin, residency, loc, company, areas]) => DB.collabs.push({ id, name, type, origin, residency, loc, company, areas, phone:'', email:'', met: dd(0, -3, 0), summary:'', action:'', lastTouch:'', platform:'', notes:'' }));
+  recalc(); renderAll();
+}
+
+// ═════════════════════════ BOOT ══════════════════════════════════════════
+function gateHTML(){
+  return `<div class="gate"><div class="card" style="padding:20px">
+    <div class="bold" style="font-size:17px;margin-bottom:6px">Welcome to Sil Network V2.0</div>
+    <div class="small muted" style="line-height:1.6;margin-bottom:14px">Connect your Google Sheet to load clients, policies, FDs and collaborators. Every edit here is written back to the Sheet.</div>
+    <button class="btn btn-teal btn-block" onclick="openSettings()">Connect Google Sheet</button>
+    <button class="btn btn-block" style="margin-top:8px" onclick="CFG.demo=true;store('sil2_cfg',CFG);loadDemo()">Explore with demo data</button>
+  </div></div>`;
+}
+(function boot(){
+  if (CFG.demo) { loadDemo(); return; }
+  const cache = load('sil2_cache', null);
+  if (cache) { Object.keys(DB).forEach(t => DB[t] = cache[t] || []); }
+  recalc(); renderAll();
+  if (!CFG.url || !CFG.key) { if (!cache) $('#tab-follow').innerHTML = gateHTML(); }
+  else pull(false);
+})();
+</script>
+</body>
+</html>
