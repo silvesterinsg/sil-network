@@ -1185,16 +1185,24 @@ let LG=null;
 function openLog(preset){
   preset=preset||{};
   LG={act:preset.act||null, who:(preset.who||[]).slice(), to:[], note:'', day:todayStr(), q:'', qTo:'', wl:{}, photo:''};
-  openModal({title:'Log points',cls:'wide sheet',html:'<div id="lg"></div>',onClose:()=>{LG=null;}});
+  const d=lgLoadDraft();
+  if(d){ const keepWho=(preset.who||[]).filter(x=>!(d.who||[]).includes(x));
+    Object.assign(LG,{act:d.act||preset.act||null,who:(d.who||[]).filter(id=>S.people[id]).concat(keepWho),to:(d.to||[]).filter(id=>S.people[id]),note:d.note||'',day:d.day||todayStr(),wl:d.wl||{},photo:d.photo||'',restored:true}); }
+  openModal({title:'Log points',cls:'wide sheet',html:'<div id="lg"></div>',onClose:()=>{ lgSaveDraft(); LG=null; }});
   lgRender();
 }
+const DRAFT_KEY='nq-draft';
+function lgLoadDraft(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(d&&Date.now()-d.t<48*36e5&&(d.act||(d.who||[]).length||d.note)) return d; }catch(e){} return null; }
+function lgSaveDraft(){ if(!LG) return; try{ if(!(LG.act||LG.who.length||LG.note)){ localStorage.removeItem(DRAFT_KEY); return; } localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),act:LG.act,who:LG.who,to:LG.to,note:LG.note,day:LG.day,wl:LG.wl,photo:(LG.photo||'').startsWith('data:')?'':LG.photo})); }catch(e){} }
+function lgClearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
 function lgRender(){
   const tile=a=>`<button class="act ${LG.act===a.id?'on':''}" data-do="lgAct" data-id="${a.id}"><span class="ic" aria-hidden="true">${a.ic}</span><b>${esc(a.name)}</b><small class="rl">${esc(a.rule)}</small></button>`;
   const grp=(g,t)=>`<h4 class="gh">${t}</h4><div class="acts">${ACTS.filter(a=>a.grp===g).map(tile).join('')}</div>`;
   const a=LG.act&&ACT[LG.act];
-  $('#lg').innerHTML=a
+  const rb=LG.restored?`<div class="warn" style="margin-bottom:8px">Draft restored. <button class="btn small ghost" data-do="lgFresh">Start fresh</button></div>`:'';
+  $('#lg').innerHTML=rb+(a
    ?`<div class="picked"><span class="ic">${a.ic}</span><div class="grow"><b>${esc(a.name)}</b> <span class="rl">${esc(a.rule)}</span><div class="muted sm">${esc(a.hint)}</div></div><button class="btn small" data-do="lgChange">Change</button></div><div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`
-   :`<h4 class="step">1 · What happened?</h4>${grp('net','Build the circle')}${grp('deal','Move the deal')}<div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`;
+   :`<h4 class="step">1 · What happened?</h4>${grp('net','Build the circle')}${grp('deal','Move the deal')}<div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`);
   lgRest();
 }
 function lgRest(){
@@ -1208,7 +1216,7 @@ function lgRest(){
    <h4 class="step">${a.wants?'4':'3'} · Details</h4>
    <div class="row"><div style="width:160px"><label class="f" style="margin-top:0" for="lg-day">Date</label><input type="date" id="lg-day" data-bind="lgday" value="${LG.day}" max="${todayStr()}"></div>
    <div class="grow"><label class="f" style="margin-top:0" for="lg-note">${esc(a.needNote||'Note (optional)')}</label><input type="text" id="lg-note" data-bind="lgnote" value="${esc(LG.note)}" placeholder="${a.needNote?'Required':'What was said, agreed or learned'}" enterkeyhint="done"></div></div>
-   <div class="row" style="margin-top:8px"><label class="btn small blue" style="cursor:pointer">📷 Add photo<input type="file" id="lg-file" accept="image/*" class="hide"></label><span id="lg-photo"></span><span class="muted sm">Saved to their gallery too.</span></div>
+   <div class="row" style="margin-top:8px"><label class="btn small blue" style="cursor:pointer">📷 Add photo<input type="file" id="lg-file" accept="image/*" class="hide"></label><span id="lg-photo"></span><span class="muted sm">Also kept in their Photos tab. Only you can see it.</span></div>
    <h4 class="step">${a.wants?'5':'4'} · Claim</h4><div id="lg-prev"></div>`;
   lgSel(); lgResAll(); lgWants(); lgPhoto(); lgPrev();
 }
@@ -1259,16 +1267,16 @@ function lgWants(){
 function wlRefresh(pid){ const p=S.people[pid]; const c=$('#wl-'+pid); if(!p||!c) return; const ok=wlDone(p); c.classList.toggle('ok',ok); const s=$('#wls-'+pid); if(s){ s.textContent=ok?'Checked':'Ask them'; s.className='chip '+(ok?'leaf':'red'); } lgPrev(); }
 function lgPrev(){
   const el=$('#lg-prev'); if(!el||!LG.act) return;
-  const a=ACT[LG.act]; const r=computeAward(LG.act,LG.who,LG.to,LG.day);
-  const msg={so:'rate them Med or High to score',today:a.cd>1?'already scored in the last '+a.cd+' days':'already scored today',cap:'over the 3-person cap'};
+  lgSaveDraft(); const a=ACT[LG.act]; const r=computeAward(LG.act,LG.who,LG.to,LG.day);
+  const msg={so:'',today:a.cd>1?'already scored in the last '+a.cd+' days':'already scored today',cap:'over the 3-person cap'};
   const needNote=a.needNote&&LG.note.trim().length<3;
   const unchecked=a.wants?LG.who.map(id=>S.people[id]).filter(p=>p&&!wlDone(p)):[];
   const dis=!LG.who.length||r.total<=0||needNote||unchecked.length>0;
-  el.innerHTML=`<div class="preview">${r.per.map(x=>`<div class="ln"><span>${esc(nameOf(x.pid))}</span><span>${x.pts?`${x.rc?`<span class="chip gold" title="Not spoken to in ${RECONNECT_DAYS}+ days">Reconnect +${RECONNECT_XP}</span> `:''}<b class="pts">+${x.pts}</b>`:`<span class="muted">${msg[x.skip]||'0'}</span>`}</span></div>`).join('')||'<div class="muted">Pick who it was to see the points.</div>'}
+  el.innerHTML=`<div class="preview">${r.per.map(x=>`<div class="ln"><span>${esc(nameOf(x.pid))}</span><span>${x.pts?`${x.rc?`<span class="chip gold" title="Not spoken to in ${RECONNECT_DAYS}+ days">Reconnect +${RECONNECT_XP}</span> `:''}<b class="pts">+${x.pts}</b>`:x.skip==='so'?`<span class="muted sm">Rate to score</span> ${soChips(x.pid,(S.people[x.pid]||{}).so||0)}`:`<span class="muted">${msg[x.skip]||'0'}</span>`}</span></div>`).join('')||'<div class="muted">Pick who it was to see the points.</div>'}
    ${r.perk?`<div class="ln"><span>${esc(jobTitle())} perk</span><b class="pts">+${r.perk}</b></div>`:''}<div class="ln" style="border:0"><b>Total</b><span class="tot">+${r.total} XP</span></div></div>
    ${needNote?`<div class="warn" style="margin-top:6px">${esc(a.needNote)} Add a short note.</div>`:''}
    ${unchecked.length?`<div class="warn" style="margin-top:6px">Wants check missing for ${unchecked.map(p=>esc(p.name)).join(', ')}. Tap "Nothing new today" if nothing came up.</div>`:''}
-   <div class="row stick" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-do="closeModal">Cancel</button><button class="btn green" data-do="lgClaim" ${dis?'disabled':''} style="font-size:18px">Claim XP</button></div>`;
+   <div class="row stick" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-do="closeModal">Close · draft kept</button><button class="btn green" data-do="lgClaim" ${dis?'disabled':''} style="font-size:18px">Claim XP</button></div>`;
 }
 function lgNewForm(l){
   const q=(l==='who'?LG.q:LG.qTo).trim(); const rid='sg';
@@ -1286,7 +1294,7 @@ function lgPickPerson(id,l){
 }
 function lgClaimDo(){
   if(!LG||!LG.act) return;
-  const L=LG; const actId=L.act, who=L.who.slice(), a=ACT[actId], photo=L.photo, day=L.day;
+  lgClearDraft(); const L=LG; LG=null; const actId=L.act, who=L.who.slice(), a=ACT[actId], photo=L.photo, day=L.day;
   const {ev,before}=claim({actId,who,to:L.to.slice(),day:L.day,note:L.note.trim()});
   closeModal();
   let bonus=0;
@@ -1512,6 +1520,7 @@ const DO={
   wlAll(){ LG.who.forEach(id=>{ if(LG.wl[id]) LG.wl[id].ok=true; }); lgWants(); lgPrev(); },
   wlFit(t){ const w=LG.wl[t.dataset.id]; w.sug=classifyWant(w.text); const s=$('#wlsug-'+t.dataset.id); if(s) s.innerHTML=wlSug(t.dataset.id); },
   wlSug(t){ const w=LG.wl[t.dataset.id]; const x=t.dataset.w; if(!w.tags.includes(x)) w.tags.push(x); w.ok=false; lgWants(); lgPrev(); },
+  lgFresh(){ lgClearDraft(); const day=todayStr(); LG.act=null; LG.who=[]; LG.to=[]; LG.note=''; LG.day=day; LG.wl={}; LG.photo=''; LG.restored=false; lgRender(); },
   lgPhotoDel(){ LG.photo=''; lgPhoto(); },
   lgClaim(){ lgClaimDo(); },
   npPick(){ openPicker((r,tn)=>{ $('#np-region').value=r; $('#np-town').innerHTML=townOpts(r,tn); $('#np-town').value=tn; },$('#np-region').value); },
@@ -1587,6 +1596,7 @@ function legEdit(t){
 }
 function onBind(e){
   const t=e.target; const ty=e.type;
+  if(LG&&ty==='input') deb('lgdraft',lgSaveDraft,500);
   if(t.dataset.bind){
     const k=t.dataset.bind, v=t.value;
     if(k==='q'&&ty==='input'){ S.ui.q=v; refreshRoster(); }
