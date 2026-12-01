@@ -287,6 +287,14 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 .tbox small{font-size:11px;color:#555}.tbox.me{background:#ffe9a8;cursor:default}.tbox.ghost{border-style:dashed;opacity:.6}
 #qn-t{width:100%;min-height:120px}
 
+.how{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
+details.more{margin-top:8px}details.more>summary{cursor:pointer;font-weight:700;font-size:13px;color:#555;min-height:32px;display:flex;align-items:center}
+
+.trow2{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #0002}.trow2:last-of-type{border-bottom:0}
+.trow2 .tn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.trow2 a{text-decoration:underline;cursor:pointer}.trow2 .col{display:flex;flex-direction:column;gap:4px}
+details.more>summary::before{content:'\25B8';margin-right:6px}details.more[open]>summary::before{content:'\25BE'}
+
 </style>
 </head>
 <body>
@@ -854,7 +862,7 @@ function avatarSvg(branch,tier){
 }
 
 /* ===== HUD + tabs ===== */
-const TABS = [['map','World Map','🗺️','Map'],['roster','Roster','👥','People'],['quests','Quest Board','🎯','Quests'],['journal','Journal','📖','Journal'],['trip','Road Trip','🧳','Trips'],['stats','Stats & Jobs','⭐','Stats']];
+const TABS = [['map','World Map','🗺️','Map'],['roster','Roster','👥','People'],['quests','Today','🎯','Today'],['journal','Journal','📖','Journal'],['trip','Road Trip','🧳','Trips'],['stats','Stats & Jobs','⭐','Stats']];
 function renderHud(){
   const lv=D.level, cur=xpFor(lv), nxt=xpFor(lv+1);
   const pct = lv>=CURVE.MAX?100:Math.max(0,Math.min(100,Math.round((D.total-cur)/(nxt-cur)*100)));
@@ -1081,10 +1089,9 @@ function viewQuests(){
   const qrow=([t,v,n])=>`<div class="item ${v>=n?'done':''}" style="cursor:default"><span>${v>=n?'✔':'○'}</span><b>${esc(t)}</b><span class="n">${Math.min(v,n)}/${n}</span></div>`;
   const moves=nextMoves(); const unrated=plist().filter(p=>!p.so).length;
   const ratio = a===0&&g===0 ? 'No data yet.' : g*3>=a ? 'Healthy. You give about as much as you ask.' : 'You are asking more than you give. Pick two people from the list and solve one of their problems before the next ask.';
-  return `<div class="qsplit"><div class="grid">
+  return todayPanel()+`<div class="qsplit"><div class="grid">
     <div class="panel"><div class="title"><span>Daily quests</span><span class="num">Streak ${D.streak}d</span></div><div class="body hudlist">${q.daily.map(qrow).join('')}
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small blue" data-do="qRefresh">🔄 Refresh quests</button><button class="btn small ${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'green':'ghost'}" data-do="qSolo" aria-pressed="${!!(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)}">${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'✔ Not meeting anyone today':'Not meeting anyone today'}</button></div></div></div>
-    ${valuePanel()}
     ${reconnectPanel()}
     <div class="panel"><div class="title"><span>Weekly quests</span></div><div class="body hudlist">${q.weekly.map(qrow).join('')}</div></div>
     <div class="panel"><div class="title"><span>Give and take</span></div><div class="body">
@@ -1136,25 +1143,27 @@ function tripStats(t){
 function legCard(t,l,i,arr){
   const ps=legPeople(l.place);
   return `<div class="leg ${l.done?'done':''}">
-   <div class="row" style="gap:6px"><input type="checkbox" class="lgchk" data-lg="${l.id}:done" ${l.done?'checked':''} aria-label="Stop done"><input type="text" class="grow" style="flex:1;font-weight:800" data-lg="${l.id}:place" value="${esc(l.place)}" placeholder="Stop name" enterkeyhint="done">
+   <div class="row" style="gap:6px"><input type="checkbox" class="lgchk" data-lg="${l.id}:done" ${l.done?'checked':''} aria-label="Stop done"><input type="text" class="grow" style="flex:1;font-weight:800" data-lg="${l.id}:place" value="${esc(l.place)}" placeholder="Where? e.g. Penang" enterkeyhint="done">
     <button class="x" data-do="legUp" data-id="${l.id}" aria-label="Move up" ${i===0?'disabled':''}>▲</button><button class="x" data-do="legDown" data-id="${l.id}" aria-label="Move down" ${i===arr.length-1?'disabled':''}>▼</button><button class="x" data-do="legDel" data-id="${l.id}" aria-label="Delete stop">x</button></div>
-   <div class="legf"><div><label class="f" style="margin-top:6px">Days</label><input type="number" inputmode="decimal" step="0.5" min="0" data-lg="${l.id}:days" value="${l.days}"></div><div><label class="f" style="margin-top:6px">Meetings</label><input type="number" inputmode="numeric" min="0" data-lg="${l.id}:target" value="${l.target}"></div><div><label class="f" style="margin-top:6px">Time slot</label><input type="text" data-lg="${l.id}:timing" value="${esc(l.timing)}" placeholder="7am-2pm" enterkeyhint="done"></div></div>
-   <input type="text" style="margin-top:6px" data-lg="${l.id}:todo" value="${esc(l.todo||'')}" placeholder="Plan for this stop" enterkeyhint="done">
-   <div class="row" style="gap:4px;margin-top:6px">${ps.length?ps.slice(0,4).map(p=>personChip(p.id)).join('')+(ps.length>4?`<button class="chip on" data-do="legMore" data-id="${l.id}">+${ps.length-4} more</button>`:`<button class="chip" data-do="legMore" data-id="${l.id}">Pick</button>`):'<span class="muted" style="font-size:13px">No contacts on file here yet.</span>'}</div></div>`;
+   <div class="row" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap">${ps.length?`<span class="muted sm">${ps.length} ${ps.length===1?'person':'people'} on file here</span>`:'<span class="muted sm">Nobody on file here yet</span>'}<span class="grow"></span>${ps.length?`<button class="btn small green" data-do="legMore" data-id="${l.id}">Choose who to see</button>`:''}</div>
+   ${ps.length?`<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${ps.slice(0,4).map(p=>personChip(p.id)).join('')}${ps.length>4?`<span class="muted sm">and ${ps.length-4} more</span>`:''}</div>`:''}
+   <details class="more"><summary>Days, meetings and plan</summary>
+    <div class="legf"><div><label class="f" style="margin-top:6px">Days</label><input type="number" inputmode="decimal" step="0.5" min="0" data-lg="${l.id}:days" value="${l.days}"></div><div><label class="f" style="margin-top:6px">Meetings</label><input type="number" inputmode="numeric" min="0" data-lg="${l.id}:target" value="${l.target}"></div><div><label class="f" style="margin-top:6px">Time slot</label><input type="text" data-lg="${l.id}:timing" value="${esc(l.timing)}" placeholder="7am-2pm" enterkeyhint="done"></div></div>
+    <input type="text" style="margin-top:6px" data-lg="${l.id}:todo" value="${esc(l.todo||'')}" placeholder="Plan for this stop" enterkeyhint="done"></details></div>`;
 }
 function viewTrip(){
   const t=curTrip(); const st=tripStats(t);
-  const dirBlock=(d,title)=>{ const arr=t.legs.filter(l=>l.dir===d); return `<div class="panel"><div class="title"><span>${title}</span><span class="num">${arr.reduce((s,l)=>s+(+l.days||0),0)} days · ${arr.reduce((s,l)=>s+(+l.target||0),0)} meetings</span></div><div class="body">${arr.map((l,i)=>legCard(t,l,i,arr)).join('')||'<p class="muted">No stops yet.</p>'}<button class="btn small" data-do="legAdd" data-dir="${d}">+ Add stop</button></div></div>`; };
+  const dirBlock=(d,title,sub)=>{ const arr=t.legs.filter(l=>l.dir===d); return `<div class="panel"><div class="title"><span>${title}</span><span class="num">${arr.length} ${arr.length===1?'stop':'stops'}</span></div><div class="body"><p class="muted sm" style="margin:0 0 6px">${sub}</p>${arr.map((l,i)=>legCard(t,l,i,arr)).join('')||'<p class="muted">No stops yet.</p>'}<button class="btn small" data-do="legAdd" data-dir="${d}">+ Add stop</button></div></div>`; };
   const past=S.trips.filter(x=>x.id!==t.id);
   return `<div class="grid">
-   <div class="panel"><div class="title"><span>Trip</span><span class="num">${S.trips.length} saved</span></div><div class="body">
-    <div class="row"><select data-bind="tripSel" style="flex:1" aria-label="Choose trip">${S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}${x.start?' · '+esc(x.start):''}</option>`).join('')}</select><button class="btn small green" data-do="tripNew">+ New trip (copy)</button></div>
-    <label class="f" style="margin-top:8px">Trip name</label><input type="text" data-tr="name" value="${esc(t.name)}" enterkeyhint="done"><div class="d2"><div><label class="f" style="margin-top:6px">Leaves</label><input type="date" data-tr="start" value="${esc(t.start||'')}"></div><div><label class="f" style="margin-top:6px">Back</label><input type="date" data-tr="end" value="${esc(t.end||'')}"></div></div>
-    ${st?`<div class="row" style="gap:6px;margin-top:8px"><span class="chip on">+${st.xp} XP</span><span class="chip">${st.n} entries</span><span class="chip">${st.ppl} people</span><span class="chip">${st.photos} photos</span></div>`:'<p class="muted" style="margin:8px 0 0;font-size:13px">Set the dates and this trip keeps its own record: everything you log between them.</p>'}
-    <p class="muted" style="margin:8px 0 0;font-size:13px">Nothing resets. Edit any stop, day count or slot whenever the plan changes. Each new trip starts as a copy, so timings can differ going out and coming back.</p>
+   <div class="panel"><div class="title"><span>Road trip</span><span class="num">${S.trips.length} saved</span></div><div class="body">
+    <ol class="how"><li>Add the places you will pass.</li><li>Tap <b>Choose who to see</b> at each place.</li><li>Message them, then log the meeting.</li></ol>
+    <div class="row" style="margin-top:8px"><select data-bind="tripSel" style="flex:1" aria-label="Choose trip">${S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}${x.start?' · '+esc(x.start):''}</option>`).join('')}</select><button class="btn small green" data-do="tripNew">+ New trip</button></div>
+    <details class="more"><summary>Name and dates</summary><label class="f" style="margin-top:8px">Trip name</label><input type="text" data-tr="name" value="${esc(t.name)}" enterkeyhint="done"><div class="d2"><div><label class="f" style="margin-top:6px">Leaves</label><input type="date" data-tr="start" value="${esc(t.start||'')}"></div><div><label class="f" style="margin-top:6px">Back</label><input type="date" data-tr="end" value="${esc(t.end||'')}"></div></div><p class="muted sm" style="margin:6px 0 0">With dates set, the trip keeps a record of everything you log between them.</p></details>
+    ${st?`<div class="row" style="gap:6px;margin-top:8px"><span class="chip on">+${st.xp} XP</span><span class="chip">${st.n} entries</span><span class="chip">${st.ppl} people</span><span class="chip">${st.photos} photos</span></div>`:''}
     ${S.trips.length>1?`<button class="btn small ghost" style="margin-top:6px" data-do="tripDel">Delete this trip</button>`:''}</div></div>
-   ${dirBlock('to','Going out')}${dirBlock('return','Coming back')}
-   ${past.length?`<div class="panel"><div class="title"><span>Past and other trips</span></div><div class="body">${past.slice().reverse().map(x=>{ const s=tripStats(x); return `<div class="item2"><b>${esc(x.name)}</b> <span class="muted">${esc(x.start||'no dates')}${x.end?' to '+esc(x.end):''}</span><div class="row" style="gap:5px;margin-top:3px">${s?`<span class="chip on">+${s.xp} XP</span><span class="chip">${s.ppl} people</span><span class="chip">${s.photos} photos</span>`:''}<button class="btn small" data-do="tripOpen" data-id="${x.id}">Open</button></div></div>`; }).join('')}</div></div>`:''}
+   ${dirBlock('to','1. Going out','Stops on the way there, in order.')}${dirBlock('return','2. Coming back','Stops on the way home, in order.')}
+   ${past.length?`<details class="panel"><summary class="title" style="cursor:pointer"><span>Other trips (${past.length})</span></summary><div class="body">${past.slice().reverse().map(x=>{ const s=tripStats(x); return `<div class="item2"><b>${esc(x.name)}</b> <span class="muted">${esc(x.start||'no dates')}${x.end?' to '+esc(x.end):''}</span><div class="row" style="gap:5px;margin-top:3px">${s?`<span class="chip on">+${s.xp} XP</span><span class="chip">${s.ppl} people</span><span class="chip">${s.photos} photos</span>`:''}<button class="btn small" data-do="tripOpen" data-id="${x.id}">Open</button></div></div>`; }).join('')}</div></details>`:''}
   </div>`;
 }
 
@@ -1234,28 +1243,28 @@ const DRAFT_KEY='nq-draft';
 function lgLoadDraft(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(d&&Date.now()-d.t<48*36e5&&(d.act||(d.who||[]).length||d.note)) return d; }catch(e){} return null; }
 function lgSaveDraft(){ if(!LG) return; try{ if(!(LG.act||LG.who.length||LG.note)){ localStorage.removeItem(DRAFT_KEY); return; } localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),act:LG.act,who:LG.who,to:LG.to,note:LG.note,day:LG.day,wl:LG.wl,photo:(LG.photo||'').startsWith('data:')?'':LG.photo})); }catch(e){} }
 function lgClearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+const LG_COMMON=['msg','meal','reach','give','meet','talk','follow','golf'];
 function lgRender(){
   const tile=a=>`<button class="act ${LG.act===a.id?'on':''}" data-do="lgAct" data-id="${a.id}"><span class="ic" aria-hidden="true">${a.ic}</span><b>${esc(a.name)}</b><small class="rl">${esc(a.rule)}</small></button>`;
-  const grp=(g,t)=>`<h4 class="gh">${t}</h4><div class="acts">${ACTS.filter(a=>a.grp===g).map(tile).join('')}</div>`;
   const a=LG.act&&ACT[LG.act];
   const rb=LG.restored?`<div class="warn" style="margin-bottom:8px">Draft restored. <button class="btn small ghost" data-do="lgFresh">Start fresh</button></div>`:'';
-  $('#lg').innerHTML=rb+(a
-   ?`<div class="picked"><span class="ic">${a.ic}</span><div class="grow"><b>${esc(a.name)}</b> <span class="rl">${esc(a.rule)}</span><div class="muted sm">${esc(a.hint)}</div></div><button class="btn small" data-do="lgChange">Change</button></div><div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`
-   :`<h4 class="step">1 · What happened?</h4>${grp('net','Build the circle')}${grp('deal','Move the deal')}<div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`);
-  lgRest();
+  const common=LG_COMMON.map(id=>ACT[id]).filter(Boolean), more=ACTS.filter(x=>!LG_COMMON.includes(x.id));
+  $('#lg').innerHTML=rb+`<h4 class="step" style="margin-top:0">1 · ${a&&a.to?'Who made the introduction?':'Who?'} <span class="muted sm">Every point is tied to a person.</span></h4>
+   <div id="lg-sel"></div><input type="search" id="lg-q" data-bind="lgq" value="${esc(LG.q||'')}" placeholder="Search your roster" autocomplete="off" enterkeyhint="search"><div id="lg-res"></div><div id="lg-new"></div>`
+   +(a
+   ?`<h4 class="step">2 · What did you do?</h4><div class="picked"><span class="ic">${a.ic}</span><div class="grow"><b>${esc(a.name)}</b> <span class="rl">${esc(a.rule)}</span><div class="muted sm">${esc(a.hint)}</div></div><button class="btn small" data-do="lgChange">Change</button></div><div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`
+   :`<h4 class="step">2 · What did you do?</h4><div class="acts">${common.map(tile).join('')}</div><details class="more"><summary>More actions</summary><h4 class="gh">Build the circle</h4><div class="acts">${more.filter(x=>x.grp==='net').map(tile).join('')}</div><h4 class="gh">Move the deal</h4><div class="acts">${more.filter(x=>x.grp==='deal').map(tile).join('')}</div></details><div id="lg-hint" class="hint"></div><div id="lg-rest"></div>`);
+  lgSel(); lgResAll(); lgRest();
 }
 function lgRest(){
   const rest=$('#lg-rest'); if(!LG.act){ rest.innerHTML=''; $('#lg-hint').textContent=''; return; }
   const a=ACT[LG.act]; $('#lg-hint').innerHTML='';
-  rest.innerHTML=`<h4 class="step">2 · ${a.to?'Who made the introduction?':'Who was it?'} <span class="muted sm">Every point is tied to a person.</span></h4>
-   <div id="lg-sel"></div><input type="search" id="lg-q" data-bind="lgq" placeholder="Search your roster" autocomplete="off" enterkeyhint="search"><div id="lg-res"></div>
-   ${a.to?`<h4 class="step" style="margin-top:12px">Who were you introduced to? <span class="muted sm">Optional. Each one counts as another introduction.</span></h4><div id="lg-sel2"></div><input type="search" id="lg-q2" data-bind="lgq2" placeholder="Search" autocomplete="off"><div id="lg-res2"></div>`:''}
-   <div id="lg-new"></div>
+  rest.innerHTML=`${a.to?`<h4 class="step" style="margin-top:12px">Who were you introduced to? <span class="muted sm">Optional. Each one counts as another introduction.</span></h4><div id="lg-sel2"></div><input type="search" id="lg-q2" data-bind="lgq2" placeholder="Search" autocomplete="off"><div id="lg-res2"></div>`:''}
    <div id="lg-wants"></div>
    <h4 class="step">${a.wants?'4':'3'} · Details</h4>
    <div class="row"><div style="width:160px"><label class="f" style="margin-top:0" for="lg-day">Date</label><input type="date" id="lg-day" data-bind="lgday" value="${LG.day}" max="${todayStr()}"></div>
    <div class="grow"><label class="f" style="margin-top:0" for="lg-note">${esc(a.needNote||'Note (optional)')}</label><input type="text" id="lg-note" data-bind="lgnote" value="${esc(LG.note)}" placeholder="${a.needNote?'Required':'What was said, agreed or learned'}" enterkeyhint="done"></div></div>
-   <div class="row" style="margin-top:8px"><label class="btn small blue" style="cursor:pointer">📷 Add photo<input type="file" id="lg-file" accept="image/*" class="hide"></label><span id="lg-photo"></span><span class="muted sm">Also kept in their Photos tab. Only you can see it.</span></div>
+   <div class="row" style="margin-top:8px"><label class="btn small blue" style="cursor:pointer">\u{1F4F7} Add photo<input type="file" id="lg-file" accept="image/*" class="hide"></label><span id="lg-photo"></span><span class="muted sm">Also kept in their Photos tab. Only you can see it.</span></div>
    <h4 class="step">${a.wants?'5':'4'} · Claim</h4><div id="lg-prev"></div>`;
   lgSel(); lgResAll(); lgWants(); lgPhoto(); lgPrev();
 }
@@ -1326,8 +1335,8 @@ function lgNewForm(l){
   $('#np-name').focus();
 }
 function lgPickPerson(id,l){
-  const a=ACT[LG.act];
-  if(l==='who'){ if(a.to) LG.who=[id]; else if(!LG.who.includes(id)) LG.who.push(id); }
+  const a=LG.act&&ACT[LG.act];
+  if(l==='who'){ if(a&&a.to) LG.who=[id]; else if(!LG.who.includes(id)) LG.who.push(id); }
   else if(!LG.to.includes(id)&&!LG.who.includes(id)) LG.to.push(id);
   lgSel(); lgResAll(); lgWants(); lgPrev();
 }
@@ -1497,7 +1506,7 @@ function lmRender(){
   const el=$('#lm'); if(!el) return;
   el.innerHTML=`<div class="row" style="margin-bottom:8px"><button class="btn small" data-do="lmAll">Select all (${LGM.ids.length})</button><button class="btn small ghost" data-do="lmNone">None</button><span class="muted sm">${LGM.sel.size} selected</span></div>
    ${LGM.ids.map(id=>{ const p=S.people[id]; if(!p) return ''; return `<label class="pcard lmrow" style="margin-bottom:5px"><input type="checkbox" data-lm="${id}" ${LGM.sel.has(id)?'checked':''} style="width:22px;height:22px;flex:0 0 auto">${phHtml(p,'sm')}<div class="grow"><b>${esc(p.name)}</b> <span class="muted sm">${esc(placeOf(p))}</span></div>${soChips(id,p.so||0)}<button class="btn small ghost" data-do="openPerson" data-id="${id}">Profile</button></label>`; }).join('')||'<p class="muted">Nobody on file for this stop yet.</p>'}
-   <div class="row stick" style="margin-top:10px;justify-content:flex-end"><button class="btn" data-do="lmLog" ${LGM.sel.size?'':'disabled'}>Log something</button><button class="btn green" data-do="lmReach" ${LGM.sel.size?'':'disabled'}>Reach out to ${LGM.sel.size||''}</button></div>`;
+   <div class="row stick" style="margin-top:10px;justify-content:flex-end"><button class="btn" data-do="lmLog" ${LGM.sel.size?'':'disabled'}>Log what happened</button><button class="btn green" data-do="lmReach" ${LGM.sel.size?'':'disabled'}>Invite ${LGM.sel.size||''} out</button></div>`;
 }
 
 /* ===== action handlers ===== */
@@ -1868,6 +1877,17 @@ Object.assign(DO,{
 document.addEventListener('input',e=>{ const t=e.target; if(t.id==='qn-t'){ try{ localStorage.setItem(QN_KEY,t.value); }catch(x){} } else if(t.id==='qn-q'&&QN){ QN.q=t.value; qnRes(); } });
 /* remind once a day when the app opens */
 setTimeout(()=>{ try{ if(localStorage.getItem('nq-vm')===todayStr()||!Store.mode||Store.mode==='setup') return; const m=valueMove(0); if(m){ localStorage.setItem('nq-vm',todayStr()); toast(m.idea[1]); } }catch(e){} },4000);
+
+/* one Today screen: the three best things to do right now */
+function todayPanel(){
+  const rows=[]; const vm=valueMove(S.ui.vmSkip); const rc=reconnectList()[0]; const nm=nextMoves().find(x=>!rc||x.p.id!==rc.p.id);
+  if(vm) rows.push(`<div class="trow2"><span class="tn">1</span><div class="grow"><b>Give value to <a data-do="openPerson" data-id="${vm.p.id}">${esc(vm.p.name)}</a></b><div>${esc(vm.idea[1])}</div><small class="muted">${esc(vm.idea[0])} · ${vm.g==null?'never given':vm.g+' days since you gave'}</small></div><div class="col"><button class="btn small green" data-do="logWith" data-a="give" data-id="${vm.p.id}">Done</button><button class="btn small ghost" data-do="vmNext">Skip</button></div></div>`);
+  if(rc) rows.push(`<div class="trow2"><span class="tn">${rows.length+1}</span><div class="grow"><b>Reconnect with <a data-do="openPerson" data-id="${rc.p.id}">${esc(rc.p.name)}</a></b><div>${rc.days==null?'You have not logged a conversation yet':rc.days>=120?'Not spoken for 4+ months':'Not spoken for '+rc.days+' days'}. Bonus +${RECONNECT_XP} XP.</div></div><div class="col"><button class="btn small green" data-do="logWith" data-a="msg" data-id="${rc.p.id}">Message</button><button class="btn small" data-do="logWith" data-a="reach" data-id="${rc.p.id}">Invite</button></div></div>`);
+  if(nm) rows.push(`<div class="trow2"><span class="tn">${rows.length+1}</span><div class="grow"><b>Meet or invite <a data-do="openPerson" data-id="${nm.p.id}">${esc(nm.p.name)}</a></b><div>${(nm.p.wants||[]).length?'Wants: '+esc(nm.p.wants.slice(0,3).join(', ')):'You do not know what they want yet. Ask.'}</div></div><div class="col"><button class="btn small green" data-do="logWith" data-a="reach" data-id="${nm.p.id}">Invite</button></div></div>`);
+  const ib=qnList().length;
+  return `<div class="panel" style="margin-bottom:12px"><div class="title"><span>Do these now</span><span class="num">${D.today>0?'+'+D.today+' XP today':'0 XP today'}</span></div><div class="body">${rows.join('')||'<p class="muted" style="margin:0">Rate a few people M or higher in the Roster and your three moves will show up here.</p>'}
+   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small blue" data-do="openQuick">✎ Quick note</button><button class="btn small" data-do="openLog">Log points</button>${ib?`<button class="btn small gold" data-do="tab" data-id="journal">${ib} note${ib>1?'s':''} to file</button>`:''}</div></div></div>`;
+}
 
 </script>
 </body>
