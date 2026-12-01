@@ -271,6 +271,11 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 #regionmap.placing{cursor:crosshair}
 .chip.gold{background:#ffe9a6}
 
+.qsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:900px){.qsplit{grid-template-columns:minmax(0,1fr)}}
+.rcrow{flex-wrap:wrap;gap:6px 8px}.rcrow .grow{flex:1 1 100%;min-width:0}.rcrow .btn{margin-left:auto}
+@media(max-width:600px){#view{padding-bottom:calc(150px + env(safe-area-inset-bottom))}}
+
 </style>
 </head>
 <body>
@@ -600,6 +605,7 @@ const Sheet={ cfg:null,
 /* private photos kept in Drive: fetched in batches, cached on the device */
 const PH=new Map(), PH_Q=new Set(); let _phT=0;
 const idb=()=>new Promise((ok,no)=>{ const r=indexedDB.open('nq-photos',1); r.onupgradeneeded=()=>r.result.createObjectStore('p'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
+async function getPhotoBlob(id){ try{ const d=await idb(); return await new Promise(res=>{ const q=d.transaction('p').objectStore('p').get(id); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } }
 async function cachePhoto(id,blob){ try{ const d=await idb(); d.transaction('p','readwrite').objectStore('p').put(blob,id); }catch(e){} }
 function wantPhoto(id){ if(PH_Q.has(id)) return; PH_Q.add(id); clearTimeout(_phT); _phT=setTimeout(loadPhotos,60); }
 async function loadPhotos(){
@@ -689,6 +695,13 @@ const Store = {
     if(this.mode!=='sheet'||this.flushing||!this.out.size) return; if(!navigator.onLine){ this.setStatus('offline · '+this.out.size+' waiting'); return; }
     this.flushing=true; this.setStatus('syncing…');
     try{
+      for(const key of [...this.out.keys()]){ if(!key.startsWith('ph:')) continue; const lid=key.slice(3); const bl=await getPhotoBlob(lid); if(!bl){ this.out.delete(key); continue; }
+        const b64=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(bl); });
+        const r=await Sheet.call('photoPut',{data:b64,mime:bl.type}); const from='drv:'+lid, to='drv:'+r.id;
+        const url=PH.get(lid); if(url) PH.set(r.id,url); cachePhoto(r.id,bl);
+        for(const id in S.people){ const p=S.people[id]; let ch=false; if(p.avatar===from){ p.avatar=to; ch=true; } (p.photos||[]).forEach(x=>{ if(x.src===from){ x.src=to; ch=true; } }); if(ch) this.out.set('p:'+id,(this.out.get('p:'+id)||0)+1); }
+        S.events.forEach(e=>{ if(e.photo===from){ e.photo=to; this.out.set('e:'+e.id,(this.out.get('e:'+e.id)||0)+1); } });
+        this.persistLocal(); this.out.delete(key); this.saveOut(); }
       while(this.out.size){
         const snap=new Map(this.out); const people=[],events=[],delPeople=[],delEvents=[]; let meta=null;
         for(const k of snap.keys()){ const i=k.indexOf(':'), t=k.slice(0,i), id=k.slice(i+1);
@@ -726,6 +739,7 @@ const Store = {
     this.loadOut();
     const go=async()=>{ await this.flush(); await this.pull(); };
     go(); window.addEventListener('online',()=>this.flush());
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') go(); });
     setInterval(()=>{ if(document.visibilityState==='visible') this.flush(); },30000);
   },
@@ -753,7 +767,8 @@ async function storeImage(file){
   let blob = await new Promise(r=>c.toBlob(r,'image/webp',Store.assets?.7:.6));
   if(!blob||blob.type!=='image/webp') blob = await new Promise(r=>c.toBlob(r,'image/jpeg',Store.assets?.72:.62));
   if(Store.mode==='sheet'){ const b64=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
-    const r=await Sheet.call('photoPut',{data:b64,mime:blob.type}); PH.set(r.id,URL.createObjectURL(blob)); cachePhoto(r.id,blob); return 'drv:'+r.id; }
+    try{ if(!navigator.onLine) throw new Error('offline'); const r=await Sheet.call('photoPut',{data:b64,mime:blob.type}); PH.set(r.id,URL.createObjectURL(blob)); cachePhoto(r.id,blob); return 'drv:'+r.id; }
+    catch(e){ const lid='loc-'+uid('ph'); PH.set(lid,URL.createObjectURL(blob)); await cachePhoto(lid,blob); Store.out.set('ph:'+lid,1); Store.saveOut(); toast('Photo saved on this phone. It will upload when you are online.'); return 'drv:'+lid; } }
   if(Store.assets){ const r=await Store.assets.upload(blob); return r.url || ('/_blob/'+r.id); }
   if(Store.mode==='db'){ throw new Error('no-assets'); }
   return await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(blob); });
@@ -1016,7 +1031,7 @@ function nextMoves(){
 }
 function reconnectPanel(){
   const all=reconnectList(); const show=S.ui.rcAll?all.slice(0,60):all.slice(0,8);
-  const row=({p,days})=>`<div class="item" style="cursor:default"><span class="grow" data-do="openPerson" data-id="${p.id}" style="cursor:pointer"><b>${esc(p.name)}</b> <span class="muted" style="font-size:12.5px">${esc(placeOf(p))} · ${days==null?'never spoken':days+' days ago'}</span></span>${soChips(p.id,p.so||0)}<button class="btn small green" data-do="logWith" data-id="${p.id}">Log +${RECONNECT_XP}</button></div>`;
+  const row=({p,days})=>`<div class="item rcrow" style="cursor:default"><span class="grow" data-do="openPerson" data-id="${p.id}" style="cursor:pointer"><b>${esc(p.name)}</b> <span class="muted" style="font-size:12.5px">${esc(placeOf(p))} · ${days==null?'never spoken':days+' days ago'}</span></span>${soChips(p.id,p.so||0)}<button class="btn small green" data-do="logWith" data-id="${p.id}">Log +${RECONNECT_XP}</button></div>`;
   return `<div class="panel"><div class="title"><span>Reconnect</span><span class="num">${all.length} due</span></div><div class="body hudlist">
    <p class="muted sm" style="margin:0 0 6px">Not spoken to in ${RECONNECT_DAYS}+ days. Any contact with them earns a bonus of +${RECONNECT_XP} XP on top of the normal points. Highest-rated people first.</p>
    ${show.map(row).join('')||'<p class="muted">Everyone is up to date. Nice.</p>'}
@@ -1028,7 +1043,7 @@ function viewQuests(){
   const qrow=([t,v,n])=>`<div class="item ${v>=n?'done':''}" style="cursor:default"><span>${v>=n?'✔':'○'}</span><b>${esc(t)}</b><span class="n">${Math.min(v,n)}/${n}</span></div>`;
   const moves=nextMoves(); const unrated=plist().filter(p=>!p.so).length;
   const ratio = a===0&&g===0 ? 'No data yet.' : g*3>=a ? 'Healthy. You give about as much as you ask.' : 'You are asking more than you give. Pick two people from the list and solve one of their problems before the next ask.';
-  return `<div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="grid">
+  return `<div class="qsplit"><div class="grid">
     <div class="panel"><div class="title"><span>Daily quests</span><span class="num">Streak ${D.streak}d</span></div><div class="body hudlist">${q.daily.map(qrow).join('')}
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small blue" data-do="qRefresh">🔄 Refresh quests</button><button class="btn small ${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'green':'ghost'}" data-do="qSolo" aria-pressed="${!!(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)}">${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'✔ Not meeting anyone today':'Not meeting anyone today'}</button></div></div></div>
     ${reconnectPanel()}
