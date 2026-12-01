@@ -276,6 +276,14 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 .rcrow{flex-wrap:wrap;gap:6px 8px}.rcrow .grow{flex:1 1 100%;min-width:0}.rcrow .btn{margin-left:auto}
 @media(max-width:600px){#view{padding-bottom:calc(150px + env(safe-area-inset-bottom))}}
 
+.qnbtn{position:fixed;left:max(16px,calc((100vw - 1320px)/2 + 16px));bottom:16px;z-index:20;font-size:22px;padding:8px 14px;background:#fff}
+@media(max-width:600px){.qnbtn{left:10px;bottom:calc(66px + env(safe-area-inset-bottom));font-size:20px;padding:6px 12px}}
+.idea{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px dashed #0002}.idea b{font-size:13px}
+.tree{display:flex;flex-direction:column;gap:8px;margin:6px 0}.trow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tbox{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:6px 8px;border:2px solid var(--ink);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.tbox small{font-size:11px;color:#555}.tbox.me{background:#ffe9a8;cursor:default}.tbox.ghost{border-style:dashed;opacity:.6}
+#qn-t{width:100%;min-height:120px}
+
 </style>
 </head>
 <body>
@@ -285,6 +293,7 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
   <main id="view"></main>
 </div>
 <button class="btn logbtn" data-do="openLog">Log points</button>
+<button class="btn qnbtn" data-do="openQuick" aria-label="Quick note">✎</button>
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="loading" class="loading hide"><div class="panel"><div class="title"><span>Please wait</span></div><div class="body"><span id="loading-msg"></span></div></div></div>
@@ -297,7 +306,7 @@ const REL_NAME = Object.assign({wife:'Spouse'},Object.fromEntries(REL.map(r=>[r[
 const REL_IC = Object.fromEntries(REL.map(r=>[r[0],r[2]]));
 const IMPORTANCE = [['','Not set'],['low','Some'],['med','Important'],['high','Very important'],['core','The one who decides']];
 const SO_LABEL = ['Unrated','Low','Med','High'];
-const WANTS = ['Knowledge','Connection','Clients','Reputation','Income','Time','Family harmony','Legacy','Health','Fun','Recognition'];
+const WANTS = ['Knowledge','Connection','Clients','Reputation','Income','Time','Family harmony','Legacy','Health','Fun','Recognition','Love & belonging','Security','Purpose','Freedom','Children\u2019s future'];
 const WANT_HINT = {
  Knowledge:'Ask: "What are you trying to figure out lately?" Offer a briefing, a book, a 15-minute explainer.',
  Connection:'Ask: "Who do you wish you could meet this year?" Offer an introduction. This is your strongest currency.',
@@ -309,7 +318,12 @@ const WANT_HINT = {
  Legacy:'Ask: "What do you want to pass down: business, name, values, heirlooms?" Offer a way to protect it.',
  Health:'Ask: "How have you been keeping?" Offer a good doctor or a gentle check-in. Never push.',
  Fun:'Ask: "What do you do just for fun now?" Offer a golf game, a trip, a table at a good meal.',
- Recognition:'Ask: "What milestone are you proudest of?" Give honest, specific credit in public.'
+ Recognition:'Ask: "What milestone are you proudest of?" Give honest, specific credit in public.',
+ 'Love & belonging':'Ask: "Who matters most to you right now?" Remember the people they love. Include them.',
+ Security:'Ask: "What would worry you if you could not work for a year?" Listen. Show a safety net, do not sell.',
+ Purpose:'Ask: "What do you want the next ten years to be about?" Connect them to people doing it.',
+ Freedom:'Ask: "What would you do if nothing held you back?" Help them take one step toward it.',
+ 'Children\u2019s future':'Ask: "What do you hope for each of your children?" Offer a mentor or a path.'
 };
 const OPENERS = ['What are you most excited about this year?','What is one problem you wish someone would just solve?','If I could introduce you to one person, who would it be?','What is taking up most of your head these days?','What would make this year a good year for you?','Who in your world do you admire, and why?'];
 /* mini-SEO: keywords that pull a free-text want toward a box */
@@ -324,7 +338,12 @@ const WANT_KW = {
  Legacy:['legacy','temple','clan','ancestor','ancestral','antique','heritage','succession','heir','hand down','pass down','tradition','will','estate','foundation','culture','relic','preserve','history','roots'],
  Health:['health','sick','illness','surgery','doctor','hospital','fit','medical','care','elderly'],
  Fun:['fun','golf','travel','trip','hobby','party','game','enjoy','food','wine','fishing'],
- Recognition:['recognition','appreciate','credit','thank','proud','achievement','milestone','celebrate','honour','honor']
+ Recognition:['recognition','appreciate','credit','thank','proud','achievement','milestone','celebrate','honour','honor'],
+ 'Love & belonging':['love','lonely','alone','belong','marriage','relationship','partner','dating','wedding','miss','companion','girlfriend','boyfriend'],
+ Security:['secure','safe','protect','insurance','retire','savings','uncertain','worry','afraid','risk','stable','nest egg','just in case'],
+ Purpose:['purpose','meaning','calling','mission','contribute','give back','charity','volunteer','impact','fulfil','fulfill'],
+ Freedom:['freedom','independent','free to','step back','quit','sabbatical','own boss','break away','semi-retire','escape'],
+ 'Children\u2019s future':['my kids','my son','my daughter','school','university','overseas study','next generation','grandchild','child future','tuition']
 };
 function classifyWant(text){
   const t=' '+String(text||'').toLowerCase()+' '; const hits=[];
@@ -334,7 +353,7 @@ function classifyWant(text){
 const STAGES = [['','Not in funnel'],['awareness','Awareness'],['consideration','Consideration'],['conversion','Conversion'],['loyalty','Loyalty']];
 const STAGE_RANK = {'':0,awareness:1,consideration:2,conversion:3,loyalty:4};
 const STATS = [['rapport','Rapport'],['insight','Insight'],['reach','Reach'],['closing','Closing'],['giving','Giving']];
-const INTEL_FIELDS = [['wants','what they want'],['help','how I can help'],['circle','their circle'],['biz','business'],['motiv','motivations'],['hobbies','hobbies'],['dreams','dreams & wishes'],['age','age'],['agreements','what we agreed'],['photo','a photo together']];
+const INTEL_FIELDS = [['wants','what they want'],['help','how I can help'],['circle','their circle'],['biz','business'],['motiv','motivations'],['hobbies','hobbies'],['dreams','dreams & wishes'],['age','age'],['agreements','what we agreed'],['worries','their worries'],['assets','what they own'],['deepQ','a deep question'],['photo','a photo together']];
 
 /* Activities. gate = minimum SO rating to score. cap = max people scored. cd = once per person per day. */
 const ACTS = [
@@ -476,7 +495,7 @@ const jobTitle = () => { const t=tierNow(); return t? BRANCHES[S.player.branch].
 /* ===== people ===== */
 function mkPerson(o){
   return Object.assign({id:uid('p'), name:'', alt:'', desc:'', group:'others', region:'sg', town:'singapore', rel:[], so:0, stage:'', age:'', contact:'',
-    met:'', wants:[], wantsNote:'', wantsLog:[], help:'', circle:[], biz:'', motiv:'', hobbies:'', dreams:'', agreements:[], notes:[], photos:[], policies:[], avatar:'', intel:{}, introducedBy:'', created:new Date().toISOString()}, o);
+    met:'', wants:[], wantsNote:'', wantsLog:[], help:'', circle:[], biz:'', motiv:'', hobbies:'', dreams:'', agreements:[], notes:[], photos:[], policies:[], worries:[], worryNote:'', assets:[], deepQ:[], quick:[], avatar:'', intel:{}, introducedBy:'', created:new Date().toISOString()}, o);
 }
 const tx = s => typeof s==='string' && s.trim().length>=6;
 const INTEL_XP = 2;
@@ -495,6 +514,9 @@ function filled(p,f){
     case 'dreams': return tx(p.dreams);
     case 'age': return String(p.age||'').trim().length>0;
     case 'agreements': return (p.agreements||[]).some(a=>tx(a.text));
+    case 'worries': return (p.worries||[]).length>0 || tx(p.worryNote);
+    case 'assets': return (p.assets||[]).some(a=>a.type||tx(a.desc));
+    case 'deepQ': return (p.deepQ||[]).length>0;
     case 'photo': return (p.photos||[]).length>0;
   }
   return false;
@@ -1046,6 +1068,7 @@ function viewQuests(){
   return `<div class="qsplit"><div class="grid">
     <div class="panel"><div class="title"><span>Daily quests</span><span class="num">Streak ${D.streak}d</span></div><div class="body hudlist">${q.daily.map(qrow).join('')}
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small blue" data-do="qRefresh">🔄 Refresh quests</button><button class="btn small ${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'green':'ghost'}" data-do="qSolo" aria-pressed="${!!(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)}">${(S.player.qd&&S.player.qd.d===todayStr()&&S.player.qd.solo)?'✔ Not meeting anyone today':'Not meeting anyone today'}</button></div></div></div>
+    ${valuePanel()}
     ${reconnectPanel()}
     <div class="panel"><div class="title"><span>Weekly quests</span></div><div class="body hudlist">${q.weekly.map(qrow).join('')}</div></div>
     <div class="panel"><div class="title"><span>Give and take</span></div><div class="body">
@@ -1072,7 +1095,7 @@ function viewJournal(){
   const ev=S.events.slice().reverse(); const by={};
   ev.forEach(e=>{ (by[e.d]=by[e.d]||[]).push(e); });
   const days=Object.keys(by);
-  return `<div class="panel"><div class="title"><span>Journal</span><span class="num">${S.events.length} entries</span></div><div class="body">
+  return qnInbox()+`<div class="panel"><div class="title"><span>Journal</span><span class="num">${S.events.length} entries</span></div><div class="body">
     ${days.length?days.map(d=>`<h4 style="margin:12px 0 4px">${esc(new Date(d+'T12:00:00').toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'short',year:'numeric'}))} <span class="pts">+${by[d].reduce((s,e)=>s+e.pts,0)}</span></h4><div class="tl">${by[d].map(evLine).join('')}</div>`).join(''):'<p class="muted">Nothing logged yet. Press Log points, pick what happened, then say who it was.</p>'}
   </div></div>`;
 }
@@ -1332,7 +1355,7 @@ function createPerson(name,group,region,town){
 /* ===== profile ===== */
 let PF=null;
 function openPerson(id,tab){ PF={id,tab:tab||'basics',open:null}; openModal({title:'Profile',cls:'wide sheet',html:'<div id="pf-head"></div><div class="sub" id="pf-sub"></div><div id="pf-body"></div><div id="pf-pol"></div><div class="stick" style="margin-top:12px"><button class="btn green" style="width:100%;font-size:18px" data-do="pfDone">Done · saved</button></div>',onClose:()=>{PF=null;render();}}); pfHead(); pfTabs(); pfBody(); }
-const PF_TABS=[['basics','Basics'],['wants','Wants'],['circle','Circle'],['history','History'],['gallery','Photos']];
+const PF_TABS=[['basics','Basics'],['wants','Wants'],['circle','Circle'],['deep','Dig deeper'],['history','History'],['gallery','Photos']];
 function pfHead(){
   const p=S.people[PF&&PF.id]; if(!p){ if(PF) closeModal(); return; } const lt=D.last[p.id]; const pc=completeness(p);
   const n=INTEL_FIELDS.filter(([f])=>filled(p,f)).length;
@@ -1379,6 +1402,7 @@ function memHtml(p,m){
 }
 function pfBody(){
   const p=S.people[PF&&PF.id]; if(!p) return; const el=$('#pf-body'); const t=PF.tab; const first=(p.name||'them').split(' ')[0];
+  if(t==='deep'){ el.innerHTML=deepBody(p); return; }
   if(t==='basics'){
     el.innerHTML=`<div class="grid g2"><div>${fi(p,'name','Name')}${fi(p,'alt','Chinese name or nickname')}${fi(p,'desc','Role or descriptor','e.g. runs a paint supply business')}
       <label class="f" for="f-group">Group</label><select id="f-group" data-f="group">${groupOpts(p.group)}</select>
@@ -1663,6 +1687,167 @@ function setupScreen(err){
   await Store.init(); if(Store.mode==='setup'){ S.loading=null; renderLoading(); setupScreen(); return; } ensureTrips(); recompute(); S.shownLevel=D.level; S.loading=null; renderLoading(); render();
   await Store.maybeSeed(); recompute(); render();
 })();
+
+/* ===== deeper intel: worries, assets, family tree, deep questions, value moves, quick notes ===== */
+const WORRIES=['Health','Business succession','Family conflict','Money running out','Tax and estate','Children’s future','Loneliness','Reputation','Legal trouble','Business risk','Caring for parents','Cross-border rules','Divorce or remarriage'];
+const ASSET_TYPES=['Business','Property','Land','Investments','Cash and deposits','Insurance (see Policies)','Art and antiques','Overseas assets','Other'];
+const ASSET_BAND=[['','Rough size'],['s','Under 1M'],['m','1M to 5M'],['l','5M to 20M'],['xl','Over 20M'],['?','Not sure']];
+const DEEPQ=[
+ 'What is taking up most of your head these days?',
+ 'If you could not work from next year, what would worry you first?',
+ 'Who would you want to decide for you if you could not decide for yourself?',
+ 'What conversation with your family do you keep putting off?',
+ 'What are you afraid will not last after you?',
+ 'Who in the family do you worry about most, and why?',
+ 'What would you do with your time if money was never a thought?',
+ 'What decision from the past do you still think about?',
+ 'What do you wish someone had told you ten years ago?',
+ 'Who do you trust most with your business and with your family? Are they the same person?',
+ 'What is the biggest risk you are carrying that nobody knows about?',
+ 'What are you proud of that you rarely get to talk about?',
+ 'If you had one free year, what would you do with it?',
+ 'Which relationship do you most want to repair or deepen?',
+ 'What would make you feel you had enough?',
+ 'What are you afraid your children will do with what you leave them?',
+ 'Who looks after your parents, and how is that going?',
+ 'What do you wish your advisers understood about your family?',
+ 'What part of your life feels unfinished?',
+ 'What do you want your family to remember you for?'
+];
+const VALUE_IDEAS={
+ 'Knowledge':['Send a one-page brief on something they asked about','Share a book or article tied to their business'],
+ 'Connection':['Introduce them to one person who fits what they want','Invite them to a small dinner with two relevant people'],
+ 'Clients':['Pass them a warm lead or referral','Mention their business to someone who needs it'],
+ 'Reputation':['Give them credit in front of others','Offer them a speaking slot or a feature'],
+ 'Income':['Share a cost or cash-flow idea you noticed','Introduce a supplier or financing contact'],
+ 'Time':['Take one chore off their plate','Connect them to someone who handles the admin'],
+ 'Family harmony':['Offer a neutral chat. Listen first, no pitch','Ask how the family is doing and just listen'],
+ 'Legacy':['Share how another family protected a business or name','Offer to map what they want to pass down'],
+ 'Health':['Check in on how they are keeping','Pass on a good doctor if they ask'],
+ 'Fun':['Invite them for golf or a good meal','Plan a small outing'],
+ 'Recognition':['Send specific, honest credit for something they did','Mark a milestone with a small gift'],
+ 'Love & belonging':['Remember a family birthday or anniversary and send a note','Include their spouse or child in a warm invite'],
+ 'Security':['Walk them through what happens if they are unwell for a year','Share a simple safety-net checklist'],
+ 'Purpose':['Ask what the next ten years should be about, then connect them to someone doing it','Introduce a cause or a mentoring role'],
+ 'Freedom':['Show how others handed over a business step by step','Help them find what is holding back a step back'],
+ 'Children’s future':['Introduce their child to a mentor','Share the school or career paths other families chose']
+};
+const WORRY_IDEA={
+ 'Health':'Check in gently and ask who looks after them','Business succession':'Ask who they see running the business in ten years',
+ 'Family conflict':'Offer a calm, neutral conversation. Do not pitch','Money running out':'Offer to sketch their income needs on one page',
+ 'Tax and estate':'Offer a simple map of who gets what if something happens','Children’s future':'Ask what they hope for each child',
+ 'Loneliness':'Make time with no agenda. A meal, a call','Reputation':'Offer a way to be seen for what they are proud of',
+ 'Legal trouble':'Introduce a trusted lawyer if they ask','Business risk':'Ask what keeps them up about the business',
+ 'Caring for parents':'Share what others did for parent care and who helped','Cross-border rules':'Offer a plain explanation of the rules that affect them',
+ 'Divorce or remarriage':'Listen first. Ask what outcome they want to protect'
+};
+const GEN={parent:-1,spouse:0,sibling:0,cousin:0,child:1,nephew:1};
+function daysSinceGive(pid){ let last=null; for(const e of S.events){ if(e.act==='give'&&e.per.some(x=>x.pid===pid)&&(!last||e.d>last)) last=e.d; } return last?daysSince(last):null; }
+function valueIdeas(p){
+  const out=[]; (p.wants||[]).forEach(w=>{ const i=VALUE_IDEAS[w]; if(i) out.push([w,i[(p.id.length+w.length)%i.length]]); });
+  (p.worries||[]).slice(0,2).forEach(w=>{ if(WORRY_IDEA[w]) out.push(['Worry: '+w,WORRY_IDEA[w]]); });
+  if(!out.length) out.push(['Start here','Ask: "What is taking up most of your head these days?" and write down what they say']);
+  return out.slice(0,4);
+}
+function nextQ(p){ const done=new Set((p.deepQ||[]).map(x=>x.q)); const open=DEEPQ.filter(q=>!done.has(q)); if(!open.length) return null; return open[((PF&&PF.dqi)||0)%open.length]; }
+function famTree(p){
+  const ms=circ(p).filter(m=>String(m.name||'').trim()||m.rel); const row=g=>ms.filter(m=>(GEN[m.rel]==null?9:GEN[m.rel])===g);
+  const box=m=>`<button class="tbox" data-do="pfTab" data-id="circle"><span>${REL_IC[m.rel]||'\u{1F464}'}</span><b>${esc(m.name||REL_NAME[m.rel]||'?')}</b><small>${esc(REL_NAME[m.rel]||'')}${m.age?' · '+esc(m.age):''}</small></button>`;
+  const ghost=(t)=>`<button class="tbox ghost" data-do="pfTab" data-id="circle"><span>+</span><b>${t}</b></button>`;
+  const par=row(-1), side=row(0), kids=row(1), oth=row(9);
+  const hasSp=side.some(m=>m.rel==='spouse');
+  return `<div class="tree"><div class="trow">${par.map(box).join('')||ghost('Parents?')}</div>
+   <div class="trow">${side.filter(m=>m.rel==='sibling'||m.rel==='cousin').map(box).join('')}<div class="tbox me"><span>⭐</span><b>${esc((p.name||'').split(' ')[0]||'Them')}</b><small>${esc(p.age||'')}</small></div>${side.filter(m=>m.rel==='spouse').map(box).join('')||(hasSp?'':ghost('Spouse?'))}</div>
+   <div class="trow">${kids.map(box).join('')||ghost('Children?')}</div>
+   ${oth.length?`<div class="trow"><small class="muted">Also in their world</small></div><div class="trow">${oth.map(box).join('')}</div>`:''}</div>`;
+}
+function deepBody(p){
+  const first=(p.name||'them').split(' ')[0]; const ideas=valueIdeas(p); const gd=daysSinceGive(p.id);
+  const q=nextQ(p); const ws=p.worries||[]; const as=p.assets||[];
+  return `<div class="panel" style="margin-bottom:10px"><div class="title"><span>\u{1F4A1} Do more for ${esc(first)}</span><span class="num">${gd==null?'never given':'gave '+gd+'d ago'}</span></div><div class="body">
+    ${ideas.map(([k,t])=>`<div class="idea"><b>${esc(k)}</b><span>${esc(t)}</span></div>`).join('')}
+    <button class="btn small green" style="margin-top:6px" data-do="logWith" data-id="${p.id}" data-a="give">Log what I did</button></div></div>
+   <h4 class="gh">Family tree</h4>${famTree(p)}<p class="muted sm">Add parents, spouse, children and siblings in the Circle tab. Tap any box to go there.</p>
+   <h4 class="gh">What worries ${esc(first)}</h4>
+   <div class="row" style="gap:5px;flex-wrap:wrap">${WORRIES.map(w=>`<button class="chip ${ws.includes(w)?'on':''}" data-do="wrToggle" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+   ${fa(p,'worryNote','In their words','What do they say keeps them up? Write it as they said it.')}
+   <h4 class="gh">What they own (rough picture)</h4>
+   <p class="muted sm" style="margin-top:0">Types and rough size only. No account numbers.</p>
+   ${as.map(a=>`<div class="mem"><div class="grid g2"><div><select data-as="${a.id}:type">${['',...ASSET_TYPES].map(t=>`<option value="${esc(t)}" ${a.type===t?'selected':''}>${t?esc(t):'Type of asset'}</option>`).join('')}</select></div><div><select data-as="${a.id}:band">${ASSET_BAND.map(([k,l])=>`<option value="${k}" ${a.band===k?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+     <input type="text" data-as="${a.id}:desc" value="${esc(a.desc||'')}" placeholder="What is it, where, who holds it" style="margin-top:6px" enterkeyhint="done">
+     <div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn small ghost" data-do="asDel" data-id="${a.id}">Remove</button></div></div>`).join('')}
+   <button class="btn small green" data-do="asAdd">+ Add asset</button>
+   <h4 class="gh">A question nobody has asked ${esc(first)}</h4>
+   ${q?`<div class="panel"><div class="body"><p style="margin:0 0 6px;font-weight:700">${esc(q)}</p><textarea id="dq-a" placeholder="What did they say? Their words, not yours."></textarea>
+     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small green" data-do="dqSave">Save answer +${INTEL_XP} XP</button><button class="btn small ghost" data-do="dqNext">Another question</button></div></div></div>`:'<p class="muted">You have asked every question on the list.</p>'}
+   ${(p.quick||[]).length?`<h4 class="gh">Quick notes</h4>${p.quick.slice().reverse().map(n=>`<div class="mem"><div>${esc(n.text)}</div><div class="muted sm">${esc(n.d)}</div></div>`).join('')}`:''}
+   ${(p.deepQ||[]).slice().reverse().map(x=>`<div class="mem"><b>${esc(x.q)}</b><div style="margin-top:4px">${esc(x.a)}</div><div class="muted sm">${esc(x.d)}</div></div>`).join('')}`;
+}
+/* value move of the day */
+function valueMove(skip){
+  const cands=plist().filter(p=>(p.so||0)>=2).map(p=>({p,g:daysSinceGive(p.id),k:(p.wants||[]).length+(p.worries||[]).length})).filter(x=>x.g==null||x.g>=14);
+  const pool=cands.length?cands:plist().filter(p=>(p.so||0)>=1).map(p=>({p,g:daysSinceGive(p.id),k:0}));
+  if(!pool.length) return null;
+  pool.sort((a,b)=>(b.k>0)-(a.k>0)||((b.g==null?999:b.g)-(a.g==null?999:a.g))||a.p.name.localeCompare(b.p.name));
+  const top=pool.slice(0,12); const n=(hashStr(todayStr())+(skip||0))%top.length; const x=top[n];
+  return {p:x.p,g:x.g,idea:valueIdeas(x.p)[0]};
+}
+function valuePanel(){
+  const m=valueMove(S.ui.vmSkip); if(!m) return '';
+  const p=m.p;
+  return `<div class="panel"><div class="title"><span>\u{1F381} Value move today</span><span class="num">${m.g==null?'never given':m.g+'d since'}</span></div><div class="body">
+    <p style="margin:0 0 4px"><b data-do="openPerson" data-id="${p.id}" style="cursor:pointer;text-decoration:underline">${esc(p.name)}</b> <span class="muted">${esc(placeOf(p))}</span></p>
+    <div class="idea"><b>${esc(m.idea[0])}</b><span>${esc(m.idea[1])}</span></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small green" data-do="logWith" data-id="${p.id}" data-a="give">Done, log it</button><button class="btn small ghost" data-do="vmNext">Someone else</button><button class="btn small blue" data-do="openPerson" data-id="${p.id}">Open profile</button></div></div></div>`;
+}
+/* quick notes */
+const QN_KEY='nq-qn';
+function qnList(){ return S.player.inbox||[]; }
+function openQuick(pid){
+  let draft=''; try{ draft=localStorage.getItem(QN_KEY)||''; }catch(e){}
+  QN={pid:pid||null,q:''};
+  openModal({title:'Quick note',cls:'sheet',html:`<div id="qn"><textarea id="qn-t" placeholder="What did they just say? Type or use dictation.">${esc(draft)}</textarea><div id="qn-who"></div><div id="qn-res"></div>
+   <div class="row" style="margin-top:10px;justify-content:flex-end;gap:6px"><button class="btn ghost" data-do="closeModal">Close · note kept</button><button class="btn green" data-do="qnSave">Save note</button></div></div>`});
+  qnWho(); setTimeout(()=>{ const t=$('#qn-t'); if(t) t.focus(); },60);
+}
+let QN=null;
+function qnWho(){
+  const el=$('#qn-who'); if(!el||!QN) return; const p=S.people[QN.pid];
+  el.innerHTML=p?`<div class="row" style="margin-top:8px"><span class="chip on">${esc(p.name)} <button class="x" data-do="qnClear" aria-label="Clear">×</button></span></div>`:`<label class="f">Who said it? (optional)</label><input type="text" id="qn-q" placeholder="Search your roster" autocomplete="off">`;
+}
+function qnRes(){
+  const el=$('#qn-res'); if(!el||!QN) return; const q=(QN.q||'').trim().toLowerCase(); if(!q||(QN.pid&&!QN.assign)){ el.innerHTML=''; return; }
+  const r=plist().filter(p=>tx2(p.name).includes(q)||tx2(p.alt).includes(q)).slice(0,6);
+  el.innerHTML=r.map(p=>`<button class="item" style="width:100%;text-align:left" data-do="${QN.assign?'qnAssignTo':'qnPick'}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="muted">${esc(placeOf(p))}</span></button>`).join('');
+}
+const tx2=s=>String(s||'').toLowerCase();
+function qnInbox(){
+  const ib=qnList(); if(!ib.length) return '';
+  return `<div class="panel" style="margin-bottom:12px"><div class="title"><span>✎ Quick notes to file</span><span class="num">${ib.length}</span></div><div class="body">
+   ${ib.slice().reverse().map(n=>`<div class="mem"><div>${esc(n.text)}</div><div class="muted sm">${esc(n.d)}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn small blue" data-do="qnAssign" data-id="${n.id}">Pick a person</button><button class="btn small ghost" data-do="qnDrop" data-id="${n.id}">Delete</button></div></div>`).join('')}</div></div>`;
+}
+Object.assign(DO,{
+  wrToggle(t){ const w=t.dataset.w; commitPerson(PF.id,p=>{ const a=p.worries||[]; p.worries=a.includes(w)?a.filter(x=>x!==w):a.concat([w]); }); pfBody(); },
+  asAdd(){ commitPerson(PF.id,p=>{ p.assets=(p.assets||[]).concat([{id:uid('as'),type:'',band:'',desc:''}]); }); pfBody(); },
+  asDel(t){ if(!confirm('Remove this asset?')) return; commitPerson(PF.id,p=>{ p.assets=(p.assets||[]).filter(x=>x.id!==t.dataset.id); }); pfBody(); },
+  dqNext(){ PF.dqi=(PF.dqi||0)+1; pfBody(); },
+  dqSave(){ const ta=$('#dq-a'); const a=ta?ta.value.trim():''; const p=S.people[PF.id]; const q=nextQ(p); if(!a||!q) return toast('Write what they said first.');
+    commitPerson(PF.id,x=>{ x.deepQ=(x.deepQ||[]).concat([{q,a,d:todayStr()}]); }); PF.dqi=0; pfBody(); },
+  vmNext(){ S.ui.vmSkip=(S.ui.vmSkip||0)+1; renderView(); },
+  openQuick(t){ openQuick(); },
+  qnPick(t){ QN.pid=t.dataset.id; qnWho(); qnRes(); },
+  qnClear(){ QN.pid=null; qnWho(); },
+  qnSave(){ const t=($('#qn-t').value||'').trim(); if(!t) return toast('Type the note first.'); const d=todayStr(); const n={id:uid('n'),text:t,d,t:new Date().toISOString()};
+    try{ localStorage.removeItem(QN_KEY); }catch(e){}
+    if(QN.pid){ const pid=QN.pid; commitPerson(pid,p=>{ p.quick=(p.quick||[]).concat([n]); }); } else { S.player.inbox=(S.player.inbox||[]).concat([n]); Store.savePlayer(); }
+    QN=null; closeModal(); toast(S.people[n.pid||'']?'Note saved.':'Note saved.'); renderView(); },
+  qnAssign(t){ QN={pid:null,q:'',assign:t.dataset.id}; openModal({title:'File this note under',cls:'sheet',html:'<input type="text" id="qn-q" placeholder="Search your roster" autocomplete="off"><div id="qn-res"></div>'}); },
+  qnAssignTo(t){ const n=(S.player.inbox||[]).find(x=>x.id===QN.assign); if(!n) return; const pid=t.dataset.id; commitPerson(pid,p=>{ p.quick=(p.quick||[]).concat([n]); }); S.player.inbox=S.player.inbox.filter(x=>x.id!==n.id); Store.savePlayer(); QN=null; closeModal(); renderView(); toast('Filed.'); },
+  qnDrop(t){ if(!confirm('Delete this note?')) return; S.player.inbox=(S.player.inbox||[]).filter(x=>x.id!==t.dataset.id); Store.savePlayer(); renderView(); }
+});
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='qn-t'){ try{ localStorage.setItem(QN_KEY,t.value); }catch(x){} } else if(t.id==='qn-q'&&QN){ QN.q=t.value; qnRes(); } });
+/* remind once a day when the app opens */
+setTimeout(()=>{ try{ if(localStorage.getItem('nq-vm')===todayStr()||!Store.mode||Store.mode==='setup') return; const m=valueMove(0); if(m){ localStorage.setItem('nq-vm',todayStr()); toast('Value move today: '+m.p.name+'. '+m.idea[1]); } }catch(e){} },4000);
 
 </script>
 </body>
