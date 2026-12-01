@@ -118,12 +118,15 @@ label.f{display:block;font-weight:800;font-size:12.5px;margin:10px 0 3px;color:v
 .ph.sm{width:30px;height:30px;font-size:13px}
 .ph.lg{width:88px;height:88px;font-size:34px}
 .so{display:inline-flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}
-.so button{border:0;border-right:2px solid var(--ink);background:#fff;padding:0 7px;font-family:var(--font-d);font-size:12px;line-height:20px;color:var(--mute)}
+.so button{border:0;border-right:2px solid var(--ink);background:#fff;padding:0 5px;font-family:var(--font-d);font-size:12px;line-height:20px;color:var(--mute)}
 .so button:last-child{border-right:0}
 .so button.on[data-v="0"]{background:#ddd;color:var(--ink)}
 .so button.on[data-v="1"]{background:#cfe7ff;color:var(--ink)}
-.so button.on[data-v="2"]{background:#ffe08a;color:var(--ink)}
-.so button.on[data-v="3"]{background:#ff9a5c;color:var(--ink)}
+.so button.on[data-v="2"]{background:#e3eefc;color:var(--ink)}
+.so button.on[data-v="3"]{background:#ffe08a;color:var(--ink)}
+.so button.on[data-v="4"]{background:#ffc46b;color:var(--ink)}
+.so button.on[data-v="5"]{background:#ff9a5c;color:var(--ink)}
+.so button.on[data-v="6"]{background:#d4af37;color:#000;font-weight:800}
 .bar{height:10px;border:2px solid var(--ink);border-radius:5px;background:#fff;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--leaf)}
 .bar.gold i{background:var(--gold)}
@@ -305,7 +308,10 @@ const REL = [['spouse','Spouse','💍'],['child','Child','🧒'],['parent','Pare
 const REL_NAME = Object.assign({wife:'Spouse'},Object.fromEntries(REL.map(r=>[r[0],r[1]])));
 const REL_IC = Object.fromEntries(REL.map(r=>[r[0],r[2]]));
 const IMPORTANCE = [['','Not set'],['low','Some'],['med','Important'],['high','Very important'],['core','The one who decides']];
-const SO_LABEL = ['Unrated','Low','Med','High'];
+const SO_LABEL = ['Unrated','L','L-M','M','M-H','H','UHNW'];
+const SO_SHORT = ['–','L','LM','M','MH','H','U'];
+const SO_MAP_OLD = {0:0,1:1,2:3,3:5};
+const SO_GATE = 3;
 const WANTS = ['Knowledge','Connection','Clients','Reputation','Income','Time','Family harmony','Legacy','Health','Fun','Recognition','Love & belonging','Security','Purpose','Freedom','Children\u2019s future'];
 const WANT_HINT = {
  Knowledge:'Ask: "What are you trying to figure out lately?" Offer a briefing, a book, a 15-minute explainer.',
@@ -359,9 +365,10 @@ const INTEL_FIELDS = [['wants','what they want'],['help','how I can help'],['cir
 const ACTS = [
   {id:'meet',  grp:'net', ic:'🤝', code:'MT', name:'Met someone new',         hint:'You met a new business person.', rule:'+1 each', base:1, cd:1, stat:'rapport', wants:1},
   {id:'intro', grp:'net', ic:'🔗', code:'IN', name:'Got an introduction',     hint:'Someone introduced you to another person.', rule:'+3 per intro', base:3, stat:'reach', to:1, wants:1},
-  {id:'meal',  grp:'net', ic:'🍜', code:'ML', name:'Shared a meal',           hint:'You ate together. Counts for Med or High friends, up to 3 people.', rule:'+2 each, max 3', base:2, cap:3, gate:2, cd:1, stat:'rapport', wants:1},
-  {id:'golf',  grp:'net', ic:'⛳', code:'GF', name:'Played golf',             hint:'A round of golf together. Med or High friends, up to 3 people.', rule:'+6 each, max 3', base:6, cap:3, gate:2, cd:1, stat:'rapport', wants:1},
-  {id:'talk',  grp:'net', ic:'💬', code:'TK', name:'Shared my work',          hint:'You explained what you do and they listened. Med or High friends. Once a week each.', rule:'+2 each', base:2, gate:2, cd:7, stat:'insight', wants:1},
+  {id:'meal',  grp:'net', ic:'🍜', code:'ML', name:'Shared a meal',           hint:'You ate together. Counts for M or higher friends, up to 3 people.', rule:'+2 each, max 3', base:2, cap:3, gate:3, cd:1, stat:'rapport', wants:1},
+  {id:'golf',  grp:'net', ic:'⛳', code:'GF', name:'Played golf',             hint:'A round of golf together. M or higher friends, up to 3 people.', rule:'+6 each, max 3', base:6, cap:3, gate:3, cd:1, stat:'rapport', wants:1},
+  {id:'talk',  grp:'net', ic:'💬', code:'TK', name:'Shared my work',          hint:'You explained what you do and they listened. M or higher friends. Once a week each.', rule:'+2 each', base:2, gate:3, cd:7, stat:'insight', wants:1},
+  {id:'msg',   grp:'net', ic:'\u{1F4AC}', code:'MG', name:'Sent a message',          hint:'A quick message to keep in touch. Not an invite.', rule:'+0.5 each', base:0.5, cd:1, stat:'reach'},
   {id:'reach', grp:'net', ic:'📩', code:'RO', name:'Invited them out',        hint:'You messaged or called to ask for a meal or a golf game.', rule:'+3 each', base:3, cd:7, stat:'reach', wants:1},
   {id:'give',  grp:'net', ic:'🎁', code:'GV', name:'Did them a favour',       hint:'You gave first: an intro, advice, a gift, help with something they wanted.', rule:'+4 each', base:4, cd:1, stat:'giving', needNote:'What did you do for them?', wants:1},
   {id:'askref',grp:'net', ic:'🙋', code:'AR', name:'Asked for a referral',    hint:'You asked them to refer someone to you.', rule:'+3 each', base:3, cd:14, stat:'reach'},
@@ -381,15 +388,16 @@ const ACT = Object.fromEntries(ACTS.map(a=>[a.id,a]));
 const CURVE = {A:0.21, P:2.34, MAX:200};
 const xpFor = L => L<=1?0:Math.round(CURVE.A*Math.pow(L,CURVE.P));
 const levelOf = t => { let L=1; while(L<CURVE.MAX && t>=xpFor(L+1)) L++; return L; };
-const TIER_LV = [10,30,60,100];
+const TIER_LV = [10,30,60,100,150,200];
+const PERK_MAX = 4;
 const tierOf = lv => TIER_LV.filter(x=>lv>=x).length;
 
 const BRANCHES = {
-  host:   {name:'Host',    color:'#e0564a', line:['Host','Table Captain','Clubhouse Patron','Grand Host'],          acts:['meal','golf'], blurb:'Meals and golf. Rapport is your weapon.', perk:'+1 XP per tier on every meal or golf you log.'},
-  sage:   {name:'Sage',    color:'#8a68d4', line:['Scholar','Counsellor','Trust Mage','Grand Sage'],                acts:['talk','give'], blurb:'Teach, listen, and give first.',          perk:'+1 XP per tier on every talk and every act of giving.'},
-  scout:  {name:'Scout',   color:'#3fae59', line:['Scout','Pathfinder','Sharpshooter','Grand Pathfinder'],          acts:['reach','askref','intro','referral'], blurb:'Reach out, ask, and open doors.', perk:'+1 XP per tier on outreach, referral asks, introductions and referrals.'},
-  broker: {name:'Broker',  color:'#3a3a46', line:['Dealer','Dealmaker','Shadow Closer','Master Closer'],            acts:['oneone','follow','fam1','deposit','fam2','revise','signed'], blurb:'Move people through the funnel.', perk:'+1 XP per tier on every funnel step.'},
-  captain:{name:'Captain', color:'#2f8fd8', line:['Voyager','Road Captain','Causeway Captain','Admiral of the Straits'], acts:[], blurb:'Show up in person, across borders.', perk:'+1 XP per tier on any entry that involves someone outside Singapore.'}
+  host:   {name:'Host',    color:'#e0564a', line:['Host','Table Captain','Clubhouse Patron','Grand Host','Legendary Host','Host Eternal'],          acts:['meal','golf'], blurb:'Meals and golf. Rapport is your weapon.', perk:'+1 XP per tier on every meal or golf you log.'},
+  sage:   {name:'Sage',    color:'#8a68d4', line:['Scholar','Counsellor','Trust Mage','Grand Sage','Sage Sovereign','Sage Eternal'],                acts:['talk','give'], blurb:'Teach, listen, and give first.',          perk:'+1 XP per tier on every talk and every act of giving.'},
+  scout:  {name:'Scout',   color:'#3fae59', line:['Scout','Pathfinder','Sharpshooter','Grand Pathfinder','Pathfinder Prime','Pathfinder Eternal'],          acts:['reach','askref','intro','referral'], blurb:'Reach out, ask, and open doors.', perk:'+1 XP per tier on outreach, referral asks, introductions and referrals.'},
+  broker: {name:'Broker',  color:'#3a3a46', line:['Dealer','Dealmaker','Shadow Closer','Master Closer','Closer Prime','Closer Eternal'],            acts:['oneone','follow','fam1','deposit','fam2','revise','signed'], blurb:'Move people through the funnel.', perk:'+1 XP per tier on every funnel step.'},
+  captain:{name:'Captain', color:'#2f8fd8', line:['Voyager','Road Captain','Causeway Captain','Admiral of the Straits','Admiral of Asia','Admiral Eternal'], acts:[], blurb:'Show up in person, across borders.', perk:'+1 XP per tier on any entry that involves someone outside Singapore.'}
 };
 
 /* ===== map data: country > state/province > town ===== */
@@ -471,10 +479,18 @@ const S = {
   loading:null
 };
 let D = {total:0, level:1, last:{}, stat:{}, today:0, streak:0, days:new Set()};
-const EXTRA = {intel:{id:'intel', code:'IQ', name:'Learned about them (profile)', stat:'insight', rule:'1 per new detail'}};
+const EXTRA = {qnote:{id:'qnote', code:'QN', name:'Quick note', stat:'insight', rule:'+1 per note'}, intel:{id:'intel', code:'IQ', name:'Learned about them (profile)', stat:'insight', rule:'1 per new detail'}};
 const A = id => ACT[id] || EXTRA[id] || {id, code:'??', name:id, stat:'rapport'};
 
+function migrateSo(){
+  for(const p of Object.values(S.people)){
+    if(p.soV===2) continue;
+    p.soV=2; const n=SO_MAP_OLD[p.so||0]; if(n!=null) p.so=n;
+    try{ if(Store.mode && Store.mode!=='setup') Store.savePerson(p); }catch(e){}
+  }
+}
 function recompute(){
+  migrateSo();
   const ev = S.events.slice().sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
   S.events = ev;
   const td = todayStr();
@@ -483,7 +499,7 @@ function recompute(){
     total += e.pts; days.add(e.d);
     if(e.d===td) today += e.pts;
     stat[A(e.act).stat] += e.pts;
-    for(const x of (e.per||[])){ if(!last[x.pid] || last[x.pid]<e.t) last[x.pid]=e.t; if(e.act!=='intel' && (!talk[x.pid]||talk[x.pid]<e.d)) talk[x.pid]=e.d; }
+    for(const x of (e.per||[])){ if(!last[x.pid] || last[x.pid]<e.t) last[x.pid]=e.t; if(e.act!=='intel' && e.act!=='qnote' && e.act!=='msg' && (!talk[x.pid]||talk[x.pid]<e.d)) talk[x.pid]=e.d; }
   }
   let streak=0; const d=new Date(); if(!days.has(dstr(d))) d.setDate(d.getDate()-1);
   while(days.has(dstr(d))){streak++; d.setDate(d.getDate()-1);}
@@ -495,7 +511,7 @@ const jobTitle = () => { const t=tierNow(); return t? BRANCHES[S.player.branch].
 /* ===== people ===== */
 function mkPerson(o){
   return Object.assign({id:uid('p'), name:'', alt:'', desc:'', group:'others', region:'sg', town:'singapore', rel:[], so:0, stage:'', age:'', contact:'',
-    met:'', wants:[], wantsNote:'', wantsLog:[], help:'', circle:[], biz:'', motiv:'', hobbies:'', dreams:'', agreements:[], notes:[], photos:[], policies:[], worries:[], worryNote:'', assets:[], deepQ:[], quick:[], avatar:'', intel:{}, introducedBy:'', created:new Date().toISOString()}, o);
+    met:'', wants:[], wantsNote:'', wantsLog:[], help:'', circle:[], biz:'', motiv:'', hobbies:'', dreams:'', agreements:[], notes:[], photos:[], soV:2, policies:[], worries:[], worryNote:'', assets:[], deepQ:[], quick:[], avatar:'', intel:{}, introducedBy:'', created:new Date().toISOString()}, o);
 }
 const tx = s => typeof s==='string' && s.trim().length>=6;
 const INTEL_XP = 2;
@@ -584,8 +600,8 @@ function computeAward(actId, who, to, day){
       else { per.push({pid,pts:act.base}); sum+=act.base; cap--; done.add(pid); }
     }
   }
-  if(actId!=='intel'){ per.forEach(x=>{ if(x.pts>0&&isDormant(x.pid,day)){ x.pts+=RECONNECT_XP; x.rc=1; sum+=RECONNECT_XP; } }); }
-  let perk=0; const br=S.player.branch&&BRANCHES[S.player.branch]; const tier=br?tierOf(D.level):0;
+  if(actId!=='intel'&&actId!=='msg'){ per.forEach(x=>{ if(x.pts>0&&isDormant(x.pid,day)){ x.pts+=RECONNECT_XP; x.rc=1; sum+=RECONNECT_XP; } }); }
+  let perk=0; const br=S.player.branch&&BRANCHES[S.player.branch]; const tier=br?Math.min(tierOf(D.level),PERK_MAX):0;
   if(br && tier>0 && sum>0){
     if(S.player.branch==='captain'){
       const scored=per.filter(x=>x.pts>0).map(x=>x.pid).concat(to||[]);
@@ -811,7 +827,7 @@ const stageName = s => (STAGES.find(x=>x[0]===s)||['',''])[1];
 const safeSrc = s => (typeof s==='string' && s.startsWith('drv:')) ? (PH.get(s.slice(4))||(wantPhoto(s.slice(4)),'')) : (typeof s==='string' && /^(\/_blob\/[\w.-]+|data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s'")]+)$/.test(s)) ? s : '';
 const avatarSrc = p => safeSrc(p.avatar);
 const phHtml = (p,cls) => { const s=avatarSrc(p); return `<div class="ph ${cls||''}" ${s?`style="background-image:url('${s}')"`:''}>${s?'':esc(initials(p.name))}</div>`; };
-const soChips = (id,v) => `<span class="so" role="group" aria-label="SO rating">${SO_LABEL.map((l,i)=>`<button data-do="setSo" data-id="${id}" data-v="${i}" class="${v===i?'on':''}" title="SO: ${l}">${i===0?'–':'·LMH'[i]}</button>`).join('')}</span>`;
+const soChips = (id,v) => `<span class="so" role="group" aria-label="SO rating">${SO_LABEL.map((l,i)=>`<button data-do="setSo" data-id="${id}" data-v="${i}" class="${v===i?'on':''}" title="SO: ${l}">${SO_SHORT[i]}</button>`).join('')}</span>`;
 const nameOf = id => S.people[id] ? S.people[id].name : '(removed)';
 const personChip = id => S.people[id] ? `<button class="chip" data-do="openPerson" data-id="${id}">${esc(S.people[id].name)}</button>` : `<span class="chip">(removed)</span>`;
 const regionOpts = (sel,all) => (all?`<option value="">${all}</option>`:'')+COUNTRIES.map(c=>`<optgroup label="${esc(c.name)}">${regionsOf(c.id).map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('')}</optgroup>`).join('');
@@ -939,7 +955,7 @@ function regionSvg(rid, selTown, pick){
   const towns=townsOf(rid).concat([{id:'tbc',name:'Town TBC',tbc:1}]);
   const nodes=towns.map((t,i)=>{
     let [x,y]=t.tbc?[vb[0]+vb[2]*0.93, vb[1]+vb[3]*0.1]:townXY(rid,t);
-    const ppl=inTown(rid,t.id); const n=ppl.length; const hi=ppl.some(p=>p.so===3);
+    const ppl=inTown(rid,t.id); const n=ppl.length; const hi=ppl.some(p=>(p.so||0)>=5);
     const w=Math.round(t.name.length*7.6+16); const up=i%2===1&&!t.tbc;
     return `<g class="town ${selTown===t.id?'sel':''}" data-do="${act}" data-r="${rid}" data-t="${t.id}" transform="translate(${x},${y}) scale(${u*0.8})" tabindex="0" role="button" aria-label="${esc(t.name)}, ${n} people">
       <circle class="base" r="19" fill="${n?'#fff':'#ece5cf'}" stroke="${hi?'#f98d1e':'#3a2615'}" stroke-width="3.5" ${t.tbc?'stroke-dasharray="6 4"':''}/>
@@ -968,7 +984,7 @@ function viewMap(){
   if(!M.country){
     const list=COUNTRIES.map(c=>[c,inCountry(c.id)]).sort((a,b)=>b[1].length-a[1].length);
     return `<div class="split">${wrap}<div class="panel"><div class="title"><span>Countries</span><span class="num">${plist().length} people</span></div><div class="body hudlist">
-      ${list.map(([c,ps])=>`<div class="item" data-do="zoomCountry" data-id="${c.id}"><b>${esc(c.name)}</b><span class="muted" style="font-size:12px">${ps.filter(p=>p.so>=2).length} Med-High</span><span class="n">${ps.length}</span></div>`).join('')}</div></div></div>`;
+      ${list.map(([c,ps])=>`<div class="item" data-do="zoomCountry" data-id="${c.id}"><b>${esc(c.name)}</b><span class="muted" style="font-size:12px">${ps.filter(p=>p.so>=3).length} M or higher</span><span class="n">${ps.length}</span></div>`).join('')}</div></div></div>`;
   }
   if(!M.region){
     const list=regionsOf(M.country).map(r=>[r,inRegion(r.id)]).sort((a,b)=>b[1].length-a[1].length||a[0].name.localeCompare(b[0].name));
@@ -1007,7 +1023,7 @@ function viewRoster(){
       ${sel('sort',o('name','Sort: name',u.sort)+o('touch','Sort: longest untouched',u.sort)+o('so','Sort: SO high first',u.sort)+o('gaps','Sort: least known',u.sort))}
       <button class="btn small green" data-do="addPerson">+ Add person</button>
     </div>
-    ${unrated?`<div class="warn" style="margin-bottom:8px">${unrated} people have no SO rating yet. Meals, golf and talks only score for Med or High, so tap L, M or H on each card as you go.</div>`:''}
+    ${unrated?`<div class="warn" style="margin-bottom:8px">${unrated} people have no SO rating yet. Meals, golf and talks only score for M or higher, so tap a rating on each card as you go.</div>`:''}
     <div class="grid g3" id="rlist">${ps.map(pcard).join('')||'<p class="muted">Nobody matches.</p>'}</div></div></div>`;
 }
 function pcard(p){
@@ -1044,11 +1060,11 @@ function questData(){
   const cnt=(evs,acts)=>evs.filter(e=>acts.includes(e.act)&&e.pts>0).length;
   return {
     daily:dailyPick(T,uniq,cnt),
-    weekly:[['Meal or golf with a Med-High SO friend',cnt(W,['meal','golf']),1],['Ask for an introduction or referral',cnt(W,['askref','intro','referral']),1],['Fill in 5 profile details',W.filter(e=>e.act==='intel').reduce((s,e)=>s+e.pts,0),5]]
+    weekly:[['Meal or golf with a M+ SO friend',cnt(W,['meal','golf']),1],['Ask for an introduction or referral',cnt(W,['askref','intro','referral']),1],['Fill in 5 profile details',W.filter(e=>e.act==='intel').reduce((s,e)=>s+e.pts,0),5]]
   };
 }
 function nextMoves(){
-  const rated=plist().filter(p=>(p.so||0)>=2);
+  const rated=plist().filter(p=>(p.so||0)>=SO_GATE);
   return rated.map(p=>{ const lt=D.last[p.id]; const days=lt?Math.floor((Date.now()-new Date(lt))/864e5):120; return {p,days,score:Math.min(days,120)+(p.so||0)*10+STAGE_RANK[p.stage||'']*4+((p.wants||[]).length?0:6)}; }).sort((a,b)=>b.score-a.score).slice(0,8);
 }
 function reconnectPanel(){
@@ -1077,7 +1093,7 @@ function viewQuests(){
       <p style="margin:0">${esc(ratio)}</p><p class="muted" style="margin:6px 0 0;font-size:13px">Rule of thumb: at least 1 give for every 3 asks. Giving needs a note on what you did, so it stays real.</p></div></div>
   </div>
   <div class="panel"><div class="title"><span>Next best moves</span></div><div class="body">
-    ${unrated?`<div class="warn" style="margin-bottom:8px">${unrated} people are unrated. Suggestions only use Med-High SO people, so rate them in the Roster.</div>`:''}
+    ${unrated?`<div class="warn" style="margin-bottom:8px">${unrated} people are unrated. Suggestions only use M or higher SO people, so rate them in the Roster.</div>`:''}
     ${moves.length?moves.map(({p,days})=>`<div class="pcard" style="margin-bottom:8px;cursor:default">${phHtml(p)}<div class="grow"><b>${esc(p.name)}</b> <span class="muted" style="font-size:12.5px">${esc(placeOf(p))}</span>
       <div class="muted" style="font-size:12.5px">Last touched ${D.last[p.id]?ago(D.last[p.id]):'never'}${days>=30?' · cooling':''}</div>
       <div class="row" style="margin:3px 0;gap:4px">${(p.wants||[]).length?(p.wants||[]).map(w=>`<span class="chip vio">${esc(w)}</span>`).join(''):'<span class="chip red">Wants: unknown. Find out.</span>'}</div>
@@ -1087,7 +1103,7 @@ function viewQuests(){
 
 /* ===== journal ===== */
 function evLine(e){
-  const a=A(e.act); const who=e.per.map(x=>`${personChip(x.pid)}${x.pts?` <b class="pts">+${x.pts}</b>`:` <span class="muted" style="font-size:12px">${{so:'needs Med-High SO',today:'scored recently',cap:'over cap'}[x.skip]||'0'}</span>`}`).join(' ');
+  const a=A(e.act); const who=e.per.map(x=>`${personChip(x.pid)}${x.pts?` <b class="pts">+${x.pts}</b>`:` <span class="muted" style="font-size:12px">${{so:'needs M or higher SO',today:'scored recently',cap:'over cap'}[x.skip]||'0'}</span>`}`).join(' ');
   return `<div class="ev"><div class="row"><b>${esc(a.name)}</b><span class="pts">+${e.pts} XP</span>${e.perk?`<span class="chip vio">job perk +${e.perk}</span>`:''}<button class="btn small ghost" style="margin-left:auto" data-do="delEvent" data-id="${e.id}">Undo</button></div>
    <div class="row" style="gap:5px;margin-top:2px">${who}${(e.to||[]).length?`<span class="muted">→ introduced to</span>${e.to.map(personChip).join(' ')}`:''}</div>${e.note?`<div class="muted" style="margin-top:2px">${esc(e.note)}</div>`:''}${safeSrc(e.photo)?`<img class="evph" src="${safeSrc(e.photo)}" alt="Photo from this entry">`:''}</div>`;
 }
@@ -1149,9 +1165,9 @@ function viewStats(){
   const wantCount=WANTS.map(w=>[w,ps.filter(p=>(p.wants||[]).includes(w)).length]).sort((a,b)=>b[1]-a[1]);
   const unknown=ps.filter(p=>!filled(p,'wants')).length;
   const recent=S.events.filter(e=>Date.now()-new Date(e.t)<14*864e5).reduce((s,e)=>s+e.pts,0)/14;
-  const eta=L=>{ const need=xpFor(L)-D.total; if(need<=0) return 'reached'; if(recent<=0) return '-'; const n=Math.ceil(need/recent); return n+(n===1?' day':' days'); };
+  const eta=L=>{ const need=xpFor(L)-D.total; if(need<=0) return 'reached'; if(recent<=0) return '-'; const n=Math.ceil(need/recent); return n>=365?(n/365).toFixed(1)+' years':n>=60?Math.round(n/30)+' months':n+(n===1?' day':' days'); };
   const br=S.player.branch&&BRANCHES[S.player.branch];
-  const so=[0,1,2,3].map(i=>[SO_LABEL[i],ps.filter(p=>(p.so||0)===i).length]);
+  const so=SO_LABEL.map((_,i)=>i).map(i=>[SO_LABEL[i],ps.filter(p=>(p.so||0)===i).length]);
   setTimeout(usageFill,50);
   return `<div class="grid g2">
    <div class="panel" style="grid-column:1/-1"><div class="title"><span>Your data</span><span class="num">${plist().length} people</span></div><div class="body">
@@ -1527,7 +1543,7 @@ const DO={
   /* people */
   openPerson(t){ openPerson(t.dataset.id); },
   addPerson(t){ openAddPerson(t.dataset.r,t.dataset.t); },
-  setSo(t,e){ e.stopPropagation(); commitPerson(t.dataset.id,p=>{p.so=+t.dataset.v;}); softRefresh(); },
+  setSo(t,e){ e.stopPropagation(); commitPerson(t.dataset.id,p=>{p.so=+t.dataset.v; p.soV=2;}); softRefresh(); },
   apPick(){ openPicker((r,tn)=>{ $('#ap-region').value=r; $('#ap-town').innerHTML=townOpts(r,tn); $('#ap-town').value=tn; },$('#ap-region').value); },
   apSave(t){ const name=($('#ap-name').value||'').trim(); if(!name){ $('#ap-name').focus(); return; }
     const {p,dup}=createPerson(name,$('#ap-group').value,$('#ap-region').value,$('#ap-town').value); closeModal();
@@ -1715,38 +1731,39 @@ const DEEPQ=[
  'What do you want your family to remember you for?'
 ];
 const VALUE_IDEAS={
- 'Knowledge':['Send a one-page brief on something they asked about','Share a book or article tied to their business'],
- 'Connection':['Introduce them to one person who fits what they want','Invite them to a small dinner with two relevant people'],
- 'Clients':['Pass them a warm lead or referral','Mention their business to someone who needs it'],
- 'Reputation':['Give them credit in front of others','Offer them a speaking slot or a feature'],
- 'Income':['Share a cost or cash-flow idea you noticed','Introduce a supplier or financing contact'],
- 'Time':['Take one chore off their plate','Connect them to someone who handles the admin'],
- 'Family harmony':['Offer a neutral chat. Listen first, no pitch','Ask how the family is doing and just listen'],
- 'Legacy':['Share how another family protected a business or name','Offer to map what they want to pass down'],
- 'Health':['Check in on how they are keeping','Pass on a good doctor if they ask'],
- 'Fun':['Invite them for golf or a good meal','Plan a small outing'],
- 'Recognition':['Send specific, honest credit for something they did','Mark a milestone with a small gift'],
- 'Love & belonging':['Remember a family birthday or anniversary and send a note','Include their spouse or child in a warm invite'],
- 'Security':['Walk them through what happens if they are unwell for a year','Share a simple safety-net checklist'],
- 'Purpose':['Ask what the next ten years should be about, then connect them to someone doing it','Introduce a cause or a mentoring role'],
- 'Freedom':['Show how others handed over a business step by step','Help them find what is holding back a step back'],
- 'Children’s future':['Introduce their child to a mentor','Share the school or career paths other families chose']
+ 'Knowledge':['Send {n} one article or book that fits their business','Offer {n} 15 minutes on something they are stuck on'],
+ 'Connection':['Introduce {n} to someone useful this week','Invite {n} to a small dinner with two people they would click with'],
+ 'Clients':['Pass {n} one warm lead','Mention {n}\u2019s business to someone who needs it'],
+ 'Reputation':['Praise {n} in front of other people','Offer {n} a speaking slot or a mention'],
+ 'Income':['Show {n} a way to cut a cost or free up cash','Introduce {n} to a supplier or lender they would want'],
+ 'Time':['Take one chore off {n}\u2019s plate','Introduce {n} to someone who handles admin'],
+ 'Family harmony':['Ask {n} how the family is getting along. Just listen','Offer {n} a calm chat, no pitch'],
+ 'Legacy':['Show {n} how another family kept a business going','Ask {n} what they want to pass down'],
+ 'Health':['Check in on {n}. How are they keeping?','Pass {n} a good doctor if they ask'],
+ 'Fun':['Invite {n} for golf or a good meal','Plan a small outing with {n}'],
+ 'Recognition':['Tell {n} exactly what they did well','Mark {n}\u2019s milestone with a small gift'],
+ 'Love & belonging':['Send {n} a note for a family birthday','Invite {n} together with their spouse or kids'],
+ 'Security':['Ask {n} what would happen if they could not work for a year','Give {n} a one-page safety-net checklist'],
+ 'Purpose':['Ask {n} what the next ten years should be about','Connect {n} to a cause or a mentoring role'],
+ 'Freedom':['Show {n} how others handed over a business step by step','Ask {n} what is holding them back'],
+ 'Children\u2019s future':['Introduce {n}\u2019s child to a mentor','Share how other families chose schools and careers']
 };
 const WORRY_IDEA={
- 'Health':'Check in gently and ask who looks after them','Business succession':'Ask who they see running the business in ten years',
- 'Family conflict':'Offer a calm, neutral conversation. Do not pitch','Money running out':'Offer to sketch their income needs on one page',
- 'Tax and estate':'Offer a simple map of who gets what if something happens','Children’s future':'Ask what they hope for each child',
- 'Loneliness':'Make time with no agenda. A meal, a call','Reputation':'Offer a way to be seen for what they are proud of',
- 'Legal trouble':'Introduce a trusted lawyer if they ask','Business risk':'Ask what keeps them up about the business',
- 'Caring for parents':'Share what others did for parent care and who helped','Cross-border rules':'Offer a plain explanation of the rules that affect them',
- 'Divorce or remarriage':'Listen first. Ask what outcome they want to protect'
+ 'Health':'Check in on {n} and ask who looks after them','Business succession':'Ask {n} who will run the business in ten years',
+ 'Family conflict':'Offer {n} a calm, neutral chat. No pitch','Money running out':'Sketch {n}\u2019s income needs on one page',
+ 'Tax and estate':'Map out for {n} who gets what if something happens','Children\u2019s future':'Ask {n} what they hope for each child',
+ 'Loneliness':'Spend time with {n}. A meal or a call, no agenda','Reputation':'Find a way for {n} to be seen for what they are proud of',
+ 'Legal trouble':'Introduce {n} to a lawyer you trust, if they ask','Business risk':'Ask {n} what worries them most about the business',
+ 'Caring for parents':'Share what others did for parent care','Cross-border rules':'Explain the cross-border rules that affect {n} in plain words',
+ 'Divorce or remarriage':'Listen to {n}. Ask what they want to protect'
 };
 const GEN={parent:-1,spouse:0,sibling:0,cousin:0,child:1,nephew:1};
 function daysSinceGive(pid){ let last=null; for(const e of S.events){ if(e.act==='give'&&e.per.some(x=>x.pid===pid)&&(!last||e.d>last)) last=e.d; } return last?daysSince(last):null; }
 function valueIdeas(p){
-  const out=[]; (p.wants||[]).forEach(w=>{ const i=VALUE_IDEAS[w]; if(i) out.push([w,i[(p.id.length+w.length)%i.length]]); });
-  (p.worries||[]).slice(0,2).forEach(w=>{ if(WORRY_IDEA[w]) out.push(['Worry: '+w,WORRY_IDEA[w]]); });
-  if(!out.length) out.push(['Start here','Ask: "What is taking up most of your head these days?" and write down what they say']);
+  const n=(p.name||'them').split(' ')[0]; const f=t=>t.replace(/\{n\}/g,n); const out=[];
+  (p.worries||[]).slice(0,2).forEach(w=>{ if(WORRY_IDEA[w]) out.push(['They worry about '+w.toLowerCase(),f(WORRY_IDEA[w])]); });
+  (p.wants||[]).forEach(w=>{ const i=VALUE_IDEAS[w]; if(i) out.push(['They want: '+w.toLowerCase(),f(i[(p.id.length+w.length)%i.length])]); });
+  if(!out.length) out.push(['You know little about them yet',f('Message {n} this week and ask what has been keeping them busy. Note the answer')]);
   return out.slice(0,4);
 }
 function nextQ(p){ const done=new Set((p.deepQ||[]).map(x=>x.q)); const open=DEEPQ.filter(q=>!done.has(q)); if(!open.length) return null; return open[((PF&&PF.dqi)||0)%open.length]; }
@@ -1765,7 +1782,7 @@ function deepBody(p){
   const first=(p.name||'them').split(' ')[0]; const ideas=valueIdeas(p); const gd=daysSinceGive(p.id);
   const q=nextQ(p); const ws=p.worries||[]; const as=p.assets||[];
   return `<div class="panel" style="margin-bottom:10px"><div class="title"><span>\u{1F4A1} Do more for ${esc(first)}</span><span class="num">${gd==null?'never given':'gave '+gd+'d ago'}</span></div><div class="body">
-    ${ideas.map(([k,t])=>`<div class="idea"><b>${esc(k)}</b><span>${esc(t)}</span></div>`).join('')}
+    ${ideas.map(([k,t])=>`<div class="idea"><span>${esc(t)}</span><small class="muted">${esc(k)}</small></div>`).join('')}
     <button class="btn small green" style="margin-top:6px" data-do="logWith" data-id="${p.id}" data-a="give">Log what I did</button></div></div>
    <h4 class="gh">Family tree</h4>${famTree(p)}<p class="muted sm">Add parents, spouse, children and siblings in the Circle tab. Tap any box to go there.</p>
    <h4 class="gh">What worries ${esc(first)}</h4>
@@ -1785,7 +1802,7 @@ function deepBody(p){
 }
 /* value move of the day */
 function valueMove(skip){
-  const cands=plist().filter(p=>(p.so||0)>=2).map(p=>({p,g:daysSinceGive(p.id),k:(p.wants||[]).length+(p.worries||[]).length})).filter(x=>x.g==null||x.g>=14);
+  const cands=plist().filter(p=>(p.so||0)>=SO_GATE).map(p=>({p,g:daysSinceGive(p.id),k:(p.wants||[]).length+(p.worries||[]).length})).filter(x=>x.g==null||x.g>=14);
   const pool=cands.length?cands:plist().filter(p=>(p.so||0)>=1).map(p=>({p,g:daysSinceGive(p.id),k:0}));
   if(!pool.length) return null;
   pool.sort((a,b)=>(b.k>0)-(a.k>0)||((b.g==null?999:b.g)-(a.g==null?999:a.g))||a.p.name.localeCompare(b.p.name));
@@ -1797,11 +1814,12 @@ function valuePanel(){
   const p=m.p;
   return `<div class="panel"><div class="title"><span>\u{1F381} Value move today</span><span class="num">${m.g==null?'never given':m.g+'d since'}</span></div><div class="body">
     <p style="margin:0 0 4px"><b data-do="openPerson" data-id="${p.id}" style="cursor:pointer;text-decoration:underline">${esc(p.name)}</b> <span class="muted">${esc(placeOf(p))}</span></p>
-    <div class="idea"><b>${esc(m.idea[0])}</b><span>${esc(m.idea[1])}</span></div>
+    <div class="idea"><span>${esc(m.idea[1])}</span><small class="muted">${esc(m.idea[0])}</small></div>
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn small green" data-do="logWith" data-id="${p.id}" data-a="give">Done, log it</button><button class="btn small ghost" data-do="vmNext">Someone else</button><button class="btn small blue" data-do="openPerson" data-id="${p.id}">Open profile</button></div></div></div>`;
 }
 /* quick notes */
 const QN_KEY='nq-qn';
+function qnXp(pid){ const before=D.level; const ev={id:uid('e'),t:new Date().toISOString(),d:todayStr(),act:'qnote',per:pid?[{pid,pts:1}]:[],pts:1,perk:0,note:'Quick note',to:[]}; S.events.push(ev); Store.saveEvent(ev); recompute(); toast('Note saved. +1 XP'); afterXP(before); }
 function qnList(){ return S.player.inbox||[]; }
 function openQuick(pid){
   let draft=''; try{ draft=localStorage.getItem(QN_KEY)||''; }catch(e){}
@@ -1813,12 +1831,13 @@ function openQuick(pid){
 let QN=null;
 function qnWho(){
   const el=$('#qn-who'); if(!el||!QN) return; const p=S.people[QN.pid];
-  el.innerHTML=p?`<div class="row" style="margin-top:8px"><span class="chip on">${esc(p.name)} <button class="x" data-do="qnClear" aria-label="Clear">×</button></span></div>`:`<label class="f">Who said it? (optional)</label><input type="text" id="qn-q" placeholder="Search your roster" autocomplete="off">`;
+  el.innerHTML=p?`<div class="row" style="margin-top:8px"><span class="chip on">${esc(p.name)} <button class="x" data-do="qnClear" aria-label="Clear">×</button></span></div>`:`<label class="f">Who said it? (optional)</label><input type="text" id="qn-q" placeholder="Type a name. Pick one or add a new person" autocomplete="off">`;
 }
 function qnRes(){
   const el=$('#qn-res'); if(!el||!QN) return; const q=(QN.q||'').trim().toLowerCase(); if(!q||(QN.pid&&!QN.assign)){ el.innerHTML=''; return; }
   const r=plist().filter(p=>tx2(p.name).includes(q)||tx2(p.alt).includes(q)).slice(0,6);
-  el.innerHTML=r.map(p=>`<button class="item" style="width:100%;text-align:left" data-do="${QN.assign?'qnAssignTo':'qnPick'}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="muted">${esc(placeOf(p))}</span></button>`).join('');
+  const raw=(QN.q||'').trim(); const exact=plist().some(p=>tx2(p.name)===q);
+  el.innerHTML=r.map(p=>`<button class="item" style="width:100%;text-align:left" data-do="${QN.assign?'qnAssignTo':'qnPick'}" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="muted">${esc(placeOf(p))}</span></button>`).join('')+(!exact&&!QN.assign?`<button class="item" style="width:100%;text-align:left" data-do="qnNew" data-n="${esc(raw)}"><b>+ Add \u201c${esc(raw)}\u201d as a new person</b> <span class="muted">fill in the profile later</span></button>`:'')+(!exact&&QN.assign?`<button class="item" style="width:100%;text-align:left" data-do="qnNew" data-n="${esc(raw)}"><b>+ Add \u201c${esc(raw)}\u201d as a new person</b></button>`:'');
 }
 const tx2=s=>String(s||'').toLowerCase();
 function qnInbox(){
@@ -1836,18 +1855,19 @@ Object.assign(DO,{
   vmNext(){ S.ui.vmSkip=(S.ui.vmSkip||0)+1; renderView(); },
   openQuick(t){ openQuick(); },
   qnPick(t){ QN.pid=t.dataset.id; qnWho(); qnRes(); },
+  qnNew(t){ const nm=(t.dataset.n||'').trim(); if(!nm) return; const r=createPerson(nm,'others','sg','tbc'); QN.pid=r.p.id; if(QN.assign){ DO.qnAssignTo({dataset:{id:r.p.id}}); return; } qnWho(); qnRes(); if(!r.dup) toast(nm+' added. Complete the profile later.'); },
   qnClear(){ QN.pid=null; qnWho(); },
   qnSave(){ const t=($('#qn-t').value||'').trim(); if(!t) return toast('Type the note first.'); const d=todayStr(); const n={id:uid('n'),text:t,d,t:new Date().toISOString()};
     try{ localStorage.removeItem(QN_KEY); }catch(e){}
     if(QN.pid){ const pid=QN.pid; commitPerson(pid,p=>{ p.quick=(p.quick||[]).concat([n]); }); } else { S.player.inbox=(S.player.inbox||[]).concat([n]); Store.savePlayer(); }
-    QN=null; closeModal(); toast(S.people[n.pid||'']?'Note saved.':'Note saved.'); renderView(); },
+    const xpPid=QN.pid; QN=null; closeModal(); qnXp(xpPid); renderView(); },
   qnAssign(t){ QN={pid:null,q:'',assign:t.dataset.id}; openModal({title:'File this note under',cls:'sheet',html:'<input type="text" id="qn-q" placeholder="Search your roster" autocomplete="off"><div id="qn-res"></div>'}); },
   qnAssignTo(t){ const n=(S.player.inbox||[]).find(x=>x.id===QN.assign); if(!n) return; const pid=t.dataset.id; commitPerson(pid,p=>{ p.quick=(p.quick||[]).concat([n]); }); S.player.inbox=S.player.inbox.filter(x=>x.id!==n.id); Store.savePlayer(); QN=null; closeModal(); renderView(); toast('Filed.'); },
   qnDrop(t){ if(!confirm('Delete this note?')) return; S.player.inbox=(S.player.inbox||[]).filter(x=>x.id!==t.dataset.id); Store.savePlayer(); renderView(); }
 });
 document.addEventListener('input',e=>{ const t=e.target; if(t.id==='qn-t'){ try{ localStorage.setItem(QN_KEY,t.value); }catch(x){} } else if(t.id==='qn-q'&&QN){ QN.q=t.value; qnRes(); } });
 /* remind once a day when the app opens */
-setTimeout(()=>{ try{ if(localStorage.getItem('nq-vm')===todayStr()||!Store.mode||Store.mode==='setup') return; const m=valueMove(0); if(m){ localStorage.setItem('nq-vm',todayStr()); toast('Value move today: '+m.p.name+'. '+m.idea[1]); } }catch(e){} },4000);
+setTimeout(()=>{ try{ if(localStorage.getItem('nq-vm')===todayStr()||!Store.mode||Store.mode==='setup') return; const m=valueMove(0); if(m){ localStorage.setItem('nq-vm',todayStr()); toast(m.idea[1]); } }catch(e){} },4000);
 
 </script>
 </body>
